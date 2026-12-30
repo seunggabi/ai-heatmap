@@ -4,6 +4,7 @@ import { writeFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
+import { parseDaily } from "./ccusage-daily.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
@@ -73,7 +74,7 @@ if (!mergeOnly) {
     }
     process.exit(1);
   }
-  const { daily } = JSON.parse(raw);
+  const daily = parseDaily(raw);
 
   // Build a map of existing data, merging duplicate dates by summing
   const dataMap = new Map();
