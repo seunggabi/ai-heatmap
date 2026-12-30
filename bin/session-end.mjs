@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Runs from the Claude Code SessionEnd hook. Without arguments it only leaves a
 // note and starts a detached worker, so Claude Code never waits for the upload.
 import { spawn } from "node:child_process";

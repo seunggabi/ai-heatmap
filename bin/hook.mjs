@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import {
   chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync,
 } from "node:fs";
