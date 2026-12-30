@@ -60,7 +60,7 @@ Deploy this repo to Vercel for a dynamic SVG endpoint. This is Vercel-only — G
 Embed it in any README:
 
 ```markdown
-![AI Heatmap](https://{user}}-ai-heatmap.vercel.app/api/heatmap)
+![AI Heatmap](https://{user}-ai-heatmap.vercel.app/api/heatmap)
 ```
 
 The SVG is generated on each request from `public/data.json`, so you can control the output with query parameters.
