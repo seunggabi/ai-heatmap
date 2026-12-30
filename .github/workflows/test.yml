@@ -1,0 +1,29 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      # The hook depends on Claude Code, ccusage and gh, so try it with the real ones.
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: node tests/e2e.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

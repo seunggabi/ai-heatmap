@@ -181,23 +181,44 @@ For the Vercel dynamic API, use query parameters instead (they override config).
 npx ai-heatmap update
 ```
 
-For automated updates, use a local cron job or macOS LaunchAgent:
+### Update after every Claude Code session
+
+Run this once on each computer:
 
 ```bash
-CLAUDE_CODE_OAUTH_TOKEN=sk-ant-xxx
-GH_TOKEN=ghp_xxx
-
-0 0 * * * npx --yes clear-npx-cache && npx --yes ai-heatmap@latest update
+npx --yes ai-heatmap@latest hook install
 ```
 
-> **`npx: not found`?** cron uses a minimal PATH. Fix with:
-> ```bash
-> # Find npx path
-> which npx   # e.g. /home/user/.local/bin/npx
->
-> # Use full path in cron
-> 0 0 * * * PATH=$HOME/.local/bin:$PATH npx --yes clear-npx-cache && PATH=$HOME/.local/bin:$PATH npx --yes ai-heatmap@latest update
-> ```
+It uploads once to check that everything works, then adds a [`SessionEnd` hook](https://code.claude.com/docs/en/hooks#sessionend) to `~/.claude/settings.json`. From then on the heatmap updates by itself when a session ends, so the computer does not have to stay on for a scheduled job.
+
+- **No waiting**: the upload runs in a separate process. Claude Code closes right away, and a failed upload never shows up there.
+- **Few commits**: sessions that end close together become one upload, at most one every 10 minutes.
+- **Catches up**: if an upload fails or the computer is turned off, the next session end uploads the missed days too.
+- **Your settings**: other hooks stay as they are, and the previous file is backed up next to `settings.json`.
+- **No tokens on disk**: uploads use your `gh auth login`.
+
+```bash
+npx ai-heatmap hook status      # last upload, last error
+npx ai-heatmap hook uninstall
+```
+
+The hook runs a copy in `~/.ai-heatmap`, so run `hook install` again to move it to a new version. To change the timing, edit `settleSeconds` (20) or `intervalMinutes` (10) in `~/.ai-heatmap/config.json`.
+
+Only usage in local logs is counted. Claude on the web and in the mobile or desktop chat app leaves none.
+
+### Several computers
+
+Each computer writes its own `public/data-{name}.json`, and `data.json` is the sum of all of them. A day that is already uploaded is never lowered, even after Claude Code has deleted the old logs.
+
+The default name is a short anonymous id such as `pc-1a2b3c4d`. Up to 1.17 it was the serial number or machine id. A computer that already has such a file keeps using it, because a second file would count its days twice. To get rid of the old name, rename that file in your heatmap repo to `data-{new name}.json` and run `hook install --name {new name}`.
+
+### Scheduled job
+
+You can also run `update` from cron or a LaunchAgent. It needs `gh auth login` and a PATH that contains `npx` and `gh`:
+
+```bash
+0 0 * * * PATH=/usr/local/bin:$HOME/.local/bin:$PATH npx --yes ai-heatmap@latest update
+```
 
 ## Upgrade
 
