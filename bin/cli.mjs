@@ -20,7 +20,8 @@ Commands:
   init          [--repo <name>]        Create a new heatmap repo and generate initial data
   update        [--repo <owner/repo>]  Generate data + push to repo
                 [--name <machine>]
-  hook install  [--repo <owner/repo>]  Upload after every Claude Code session
+  hook install  [--repo <name>]        Set up this computer: create the public repo if there is none,
+                                       upload, and repeat after every Claude Code and Codex session
                 [--name <machine>]
   hook uninstall                       Stop uploading after sessions
   hook status                          Show the hook and the last upload

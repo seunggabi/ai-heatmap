@@ -66,7 +66,7 @@ export function ensureLogin({
   log = console.log,
   interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY),
   loggedIn = isLoggedIn,
-  login = () => spawnSync("gh", ["auth", "login", "--hostname", "github.com", "--web"], { stdio: "inherit" }),
+  login = () => spawnSync("gh", ["auth", "login", "--hostname", "github.com", "--web", "--scopes", "workflow"], { stdio: "inherit" }),
 } = {}) {
   if (loggedIn()) return;
   if (!interactive) {
@@ -82,6 +82,81 @@ export function resolveRepo(repo) {
   if (repo?.includes("/")) return repo;
   const owner = gh(["api", "user", "--jq", ".login"]).trim();
   return `${owner}/${repo || `${owner}-ai-heatmap`}`;
+}
+
+/** True for a repo that does not exist, and for one without a first commit. */
+export function isMissingOrEmpty(repo) {
+  try {
+    gh(["api", `repos/${repo}/contents/`, "--silent"]);
+    return false;
+  } catch (err) {
+    if (/HTTP 404/.test(err.message)) return true;
+    throw err;
+  }
+}
+
+/** The new repo contains a workflow file, which GitHub only accepts with this scope. */
+export function ensureWorkflowScope({
+  log = console.log,
+  interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY),
+  headers = () => gh(["api", "-i", "user"]),
+  refresh = () => spawnSync("gh", ["auth", "refresh", "--hostname", "github.com", "--scopes", "workflow"], { stdio: "inherit" }),
+} = {}) {
+  const missing = () => {
+    const scopes = headers().match(/^x-oauth-scopes:(.*)$/im)?.[1]; // fine-grained tokens have no such header
+    return scopes !== undefined && !scopes.split(",").some((s) => s.trim() === "workflow");
+  };
+  if (!missing()) return;
+  const command = "gh auth refresh --hostname github.com --scopes workflow";
+  if (!interactive) throw new Error(`Your GitHub login may not add workflows. Run \`${command}\`, then run the same command again.`);
+  log("Creating the heatmap repo needs one more GitHub permission (workflow).\n");
+  refresh();
+  if (missing()) throw new Error(`The permission was not added. Run \`${command}\`, then run the same command again.`);
+}
+
+/** The commit is public, so sign it with GitHub's noreply address. */
+export function noreplyIdentity() {
+  const { id, login } = JSON.parse(gh(["api", "user"]));
+  return { name: login, email: `${id}+${login}@users.noreply.github.com` };
+}
+
+export function createPublicRepo(repo) {
+  try {
+    gh(["repo", "create", repo, "--public", "--description", "AI usage cost heatmap"]);
+  } catch (err) {
+    if (!/already exists/i.test(err.message)) throw err; // empty, from an earlier attempt
+  }
+}
+
+/**
+ * Turn GitHub Pages on unless it is, on every install: an earlier attempt can have
+ * stopped before this step. `url` is missing when it did not work.
+ */
+export function ensurePages(repo, { log = console.log, api = gh } = {}) {
+  const url = () => api(["api", `repos/${repo}/pages`, "--jq", ".html_url"]).trim();
+  try {
+    try {
+      return { url: url(), enabled: false };
+    } catch (err) {
+      if (!/HTTP 404/.test(err.message)) throw err;
+    }
+    // The page of a private repo is still public, so that is the owner's decision.
+    if (api(["api", `repos/${repo}`, "--jq", ".private"]).trim() !== "false") {
+      log(`${repo} is private, so its public page stays off. To turn it on: https://github.com/${repo}/settings/pages`);
+      return { enabled: false };
+    }
+    api(["api", `repos/${repo}/pages`, "-X", "POST", "-f", "build_type=workflow", "--silent"]);
+    return { url: url(), enabled: true };
+  } catch (err) {
+    log(`GitHub Pages could not be turned on: ${err.message}`);
+    log(`Set Source to "GitHub Actions" in https://github.com/${repo}/settings/pages`);
+    return { enabled: false };
+  }
+}
+
+/** Uploads only start a deploy when the data changed, so a page turned on late needs a push. */
+export function startDeploy(repo) {
+  gh(["workflow", "run", "deploy.yml", "--repo", repo, "--ref", "main"]);
 }
 
 export function assertCanPush(repo) {

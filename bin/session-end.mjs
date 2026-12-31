@@ -1,5 +1,5 @@
-// Runs from the Claude Code SessionEnd hook. Without arguments it only leaves a
-// note and starts a detached worker, so Claude Code never waits for the upload.
+// Runs from the SessionEnd hook of Claude Code and Codex. Without arguments it only
+// leaves a note and starts a detached worker, so neither ever waits for the upload.
 import { spawn } from "node:child_process";
 import {
   appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync,

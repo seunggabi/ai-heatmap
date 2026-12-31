@@ -12,19 +12,26 @@ Powered by [ccusage](https://github.com/ryoppippi/ccusage) + [react-activity-cal
 
 ## One-line setup
 
-Run this once on every computer you use Claude Code on, on macOS, Windows or Linux:
+Run this once on every computer you use Claude Code or Codex on, on macOS, Windows or Linux:
 
 ```bash
 npx --yes --allow-git=root github:seunggabi/ai-heatmap hook install
 ```
 
-Your usage is uploaded right away, and again each time a Claude Code session ends. All your computers add up in one heatmap.
+- **First computer**: creates the public repo `{user}-ai-heatmap`, turns on its page, and connects this computer.
+- **Every other computer**: run the same line. It finds the repo and only connects the computer.
+
+Your usage is uploaded right away, and again each time a Claude Code or Codex session ends. All your computers add up in one heatmap at `https://{user}.github.io/{user}-ai-heatmap/`.
+
+> The repo is public, so anyone can see your daily cost, token counts and model names. Prompts and code are never uploaded.
+
+**Codex needs one more step**: open Codex, type `/hooks` and trust the new hook. Codex skips it until then.
 
 It needs [Node.js](https://nodejs.org) 20 or later and [Git](https://git-scm.com). If you are not logged in to GitHub, it starts the login. If the GitHub CLI is missing, it shows the command that installs it.
 
 npm 12 blocks packages from GitHub by default (`EALLOWGIT`). `--allow-git=root` allows only the one you name in the command.
 
-**First time?** Create your heatmap repo before that, on one computer: `npx --yes --allow-git=root github:seunggabi/ai-heatmap init`
+For another repo name, add `--repo my-heatmap` on every computer. A full `owner/name` is never created, only used.
 
 ## Quick Start
 
@@ -191,13 +198,13 @@ For the Vercel dynamic API, use query parameters instead (they override config).
 
 ## Data Update
 
-`ccusage` reads Claude Code usage logs from your **local machine**, so data must be generated locally and pushed to the repo.
+`ccusage` reads the usage logs of Claude Code, Codex and [other coding agents](https://ccusage.com) from your **local machine**, so data must be generated locally and pushed to the repo.
 
 ```bash
 npx ai-heatmap update
 ```
 
-### Update after every Claude Code session
+### Update after every session
 
 Run this once on each computer:
 
@@ -205,12 +212,12 @@ Run this once on each computer:
 npx --yes --allow-git=root github:seunggabi/ai-heatmap hook install
 ```
 
-It uploads once to check that everything works, then adds a [`SessionEnd` hook](https://code.claude.com/docs/en/hooks#sessionend) to `~/.claude/settings.json`. From then on the heatmap updates by itself when a session ends, so the computer does not have to stay on for a scheduled job.
+It uploads once to check that everything works, then adds a `SessionEnd` hook to `~/.claude/settings.json` ([Claude Code](https://code.claude.com/docs/en/hooks#sessionend)) and `~/.codex/hooks.json` ([Codex](https://developers.openai.com/codex/hooks)), for whichever of the two you have. If you add the other one later, run it again. From then on the heatmap updates by itself when a session ends, so the computer does not have to stay on for a scheduled job.
 
-- **No waiting**: the upload runs in a separate process. Claude Code closes right away, and a failed upload never shows up there.
+- **No waiting**: the upload runs in a separate process. Claude Code and Codex close right away, and a failed upload never shows up there.
 - **Few commits**: sessions that end close together become one upload, at most one every 10 minutes.
 - **Catches up**: if an upload fails or the computer is turned off, the next session end uploads the missed days too.
-- **Your settings**: other hooks stay as they are, and the previous file is backed up next to `settings.json`.
+- **Your settings**: other hooks stay as they are, and the previous file is backed up next to it.
 - **No tokens in files**: uploads use your GitHub CLI login. With several accounts, that is the active one, and it needs push access to your heatmap repo.
 - **PowerShell**: if it says that running scripts is disabled, type `npx.cmd` instead of `npx`.
 
