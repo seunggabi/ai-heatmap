@@ -175,7 +175,7 @@ describe("new repo", () => {
     expect(git("log", "--format=%D|%ae|%s")).toBe("HEAD -> main|1+me@users.noreply.github.com|Initial commit: ai-heatmap [skip ci]");
     expect(git("ls-files")).toContain(".github/workflows/deploy.yml");
     const workflow = readFileSync(join(repo, ".github/workflows/deploy.yml"), "utf-8");
-    expect(workflow).toMatch(/repository: seunggabi\/ai-heatmap\n +ref: [\da-f]{40}\n/); // never a branch
+    expect(workflow).toMatch(/repository: seunggabi\/ai-heatmap\r?\n +ref: [\da-f]{40}\r?\n/); // never a branch
     expect(git("ls-files")).toContain("src/lib/heatmap.mjs"); // api/ and vite.config.ts import it
     expect(readFileSync(join(repo, "README.md"), "utf-8")).toContain("https://me.github.io/heat/heatmap.svg");
   });
