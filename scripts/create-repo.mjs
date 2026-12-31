@@ -106,7 +106,7 @@ export function writeTemplate(targetDir, repo) {
     "## Usage",
     "",
     "```bash",
-    "npx --yes clear-npx-cache && npx --yes ai-heatmap@latest update",
+    `npx --yes clear-npx-cache && npx --yes ai-heatmap@latest update --repo ${repo}`,
     "```",
     "",
     "### Add another computer",
@@ -114,7 +114,7 @@ export function writeTemplate(targetDir, repo) {
     "Uploads after every Claude Code and Codex session:",
     "",
     "```bash",
-    `${NPX} hook install`,
+    `${NPX} hook install --repo ${repo}`,
     "```",
     "",
     "## Dynamic SVG (by Vercel, optional)",
@@ -159,12 +159,13 @@ export function commitTemplate(dir, { name, email }) {
 }
 
 /**
- * Create the public repo with its page. Also finishes a repo that is still
- * empty because an earlier attempt stopped halfway. `dir` keeps a local copy.
+ * Create the public repo. Also finishes a repo that is still empty because an
+ * earlier attempt stopped halfway. `dir`, a new folder, keeps a local copy.
  */
 export function createRepo(repo, { dir, log = console.log, gh = github } = {}) {
   gh.ensureWorkflowScope({ log });
   const target = dir ?? mkdtempSync(join(os.tmpdir(), "ai-heatmap-"));
+  let pushed = false;
   try {
     writeTemplate(target, repo);
     commitTemplate(target, gh.noreplyIdentity());
@@ -172,18 +173,16 @@ export function createRepo(repo, { dir, log = console.log, gh = github } = {}) {
     gh.createPublicRepo(repo);
     const url = `https://github.com/${repo}.git`;
     git(target, "remote", "add", "origin", url);
-    // Use the gh login even when git itself has none, or is set up for ssh.
+    // Use the gh login even when git itself has none. The longest `insteadOf` wins, so
+    // naming the whole address keeps a global rule from turning it into an ssh one.
     git(
       target, "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
-      "push", "-q", "-u", "origin", "main",
+      "-c", `url.${url}.insteadOf=${url}`, "-c", `url.${url}.pushInsteadOf=${url}`,
+      "push", "-q", "--no-verify", "-u", "origin", "main",
     );
+    pushed = true;
   } finally {
-    if (!dir) rmSync(target, { recursive: true, force: true, maxRetries: 5 });
-  }
-  try {
-    gh.enablePages(repo);
-  } catch (err) {
-    log(`GitHub Pages could not be turned on: ${err.message}`);
-    log(`Set Source to "GitHub Actions" in https://github.com/${repo}/settings/pages`);
+    // Also remove a local copy that was never pushed, so the next attempt can start over.
+    if (!dir || !pushed) rmSync(target, { recursive: true, force: true, maxRetries: 5 });
   }
 }

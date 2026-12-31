@@ -42,10 +42,13 @@ export function withoutHook(settings) {
 }
 
 export function withHook(settings, hook) {
-  const clean = withoutHook(settings);
-  const groups = clean.hooks?.SessionEnd ?? [];
+  const groups = settings.hooks?.SessionEnd ?? [];
   if (!Array.isArray(groups)) throw new Error("hooks.SessionEnd in the settings file is not a list");
-  return { ...clean, hooks: { ...clean.hooks, SessionEnd: [...groups, { hooks: [hook] }] } };
+  // Replace it in place: Codex remembers which hooks are trusted by their position.
+  const SessionEnd = findHook(settings)
+    ? groups.map((g) => (g?.hooks?.some(isOurs) ? { ...g, hooks: g.hooks.map((h) => (isOurs(h) ? hook : h)) } : g))
+    : [...groups, { hooks: [hook] }];
+  return { ...settings, hooks: { ...settings.hooks, SessionEnd } };
 }
 
 /** Change the settings file through `edit`, with a backup of the version before. */
@@ -124,14 +127,22 @@ function copyApp(app) {
 export function install({ repo: repoArg, name, log = console.log, gh = github, send = upload, create = createRepo }) {
   const home = homeDir();
   const previous = readConfig(home);
+  const codex = existsSync(codexDir());
+  const claude = existsSync(dirname(settingsPath())) || !codex;
+  // Find a broken settings file now, not after one of the two is already changed.
+  for (const path of [claude && settingsPath(), codex && codexHooksPath()].filter(Boolean)) {
+    editSettings((settings) => (withHook(settings, {}), settings), path);
+  }
+
   gh.ensureLogin({ log });
-  const wanted = repoArg ?? previous.repo;
-  const repo = gh.resolveRepo(wanted);
+  const repo = gh.resolveRepo(repoArg ?? previous.repo);
   // The first computer creates the repo. A full owner/name must already exist:
   // a typo in it should not become a new public repo.
-  const created = !wanted?.includes("/") && gh.isMissingOrEmpty(repo);
+  const mayCreate = repoArg ? !repoArg.includes("/") : !previous.repo || previous.repo === gh.resolveRepo();
+  const created = mayCreate && gh.isMissingOrEmpty(repo);
   if (created) create(repo, { log, gh });
   gh.assertCanPush(repo);
+  const page = gh.ensurePages(repo, { log });
 
   // Upload once before touching any setting, so every problem shows up here
   // and not later in the background.
@@ -139,6 +150,13 @@ export function install({ repo: repoArg, name, log = console.log, gh = github, s
   const done = existsSync(pending) ? readFileSync(pending, "utf-8") : "";
   const { machine } = send({ repo, name: name ?? previous.name, log });
   writeAtomic(state, JSON.stringify({ done, uploadedAt: Date.now() }));
+  if (page.enabled && !created) {
+    try {
+      gh.startDeploy(repo);
+    } catch (err) {
+      log(`The page appears after the next upload, because its deploy could not be started: ${err.message}`);
+    }
+  }
 
   const app = join(home, "app");
   copyApp(app);
@@ -150,8 +168,6 @@ export function install({ repo: repoArg, name, log = console.log, gh = github, s
 
   const node = stableNode();
   const script = join(app, "bin", "session-end.mjs");
-  const codex = existsSync(codexDir());
-  const claude = existsSync(dirname(settingsPath())) || !codex;
   const add = (label, path, hook) => {
     const { backup } = editSettings((settings) => withHook(settings, hook), path);
     log(`${label} hook installed in ${path}`);
@@ -165,11 +181,8 @@ export function install({ repo: repoArg, name, log = console.log, gh = github, s
   }
   const agents = [claude && "Claude Code", codex && "Codex"].filter(Boolean).join(" and ");
   log(`\nThis computer uploads to ${repo} as public/${machineFile(machine)} after each ${agents} session.`);
-  if (created) {
-    const [owner, repoName] = repo.split("/");
-    log(`Your heatmap is ready in a few minutes: https://${owner}.github.io/${repoName}/`);
-    log("On your other computers, run the same command.");
-  }
+  if (page.url) log(`Your heatmap${created || page.enabled ? ", ready in a few minutes" : ""}: ${page.url}`);
+  if (created) log("On your other computers, run the same command.");
   log(`Turn it off with: ${github.NPX} hook uninstall`);
 }
 
@@ -199,8 +212,13 @@ export function status({ log = console.log } = {}) {
     log("                a file it needs is missing, run `hook install` again");
   }
   if (settings.disableAllHooks) log("                but `disableAllHooks` is on, so it does not run");
-  const codex = findHook(readJson(codexHooksPath(), {}));
-  log(`Codex:          ${codex ? "installed, runs once trusted with /hooks in Codex" : "not installed"} (${codexHooksPath()})`);
+  let codex;
+  try {
+    codex = findHook(readJson(codexHooksPath(), {})) ? "installed, runs once trusted with /hooks in Codex" : "not installed";
+  } catch (err) {
+    codex = `unknown, the file is not valid JSON: ${err.message}`;
+  }
+  log(`Codex:          ${codex} (${codexHooksPath()})`);
   if (!config.repo) return;
   log(`Uploads to:     ${config.repo} as public/${machineFile(config.name)}`);
   log(`Last upload:    ${time(state.uploadedAt)}`);

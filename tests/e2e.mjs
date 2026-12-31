@@ -50,7 +50,7 @@ writeFileSync(
 );
 
 const repo = "seunggabi/seunggabi-ai-heatmap";
-install({ repo, gh: { resolveRepo: (r) => r, ensureLogin: () => {}, assertCanPush: () => {} }, send: () => ({ machine: "pc-e2e" }) });
+install({ repo, gh: { resolveRepo: (r) => r, ensureLogin: () => {}, assertCanPush: () => {}, ensurePages: () => ({}) }, send: () => ({ machine: "pc-e2e" }) });
 const config = join(home, "config.json");
 writeFileSync(config, JSON.stringify({ ...JSON.parse(readFileSync(config, "utf-8")), settleSeconds: 1, intervalMinutes: 0 }));
 

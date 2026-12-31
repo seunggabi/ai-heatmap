@@ -19,6 +19,7 @@ try {
     throw new Error(`${repo} already exists. To connect this computer to it, run:\n\n  ${github.NPX} hook install --repo ${repo}`);
   }
   createRepo(repo, { dir });
+  github.ensurePages(repo);
   upload({ repo, name: readConfig().name, log: console.log });
   console.log(`
 Done! Your heatmap repo is ready:

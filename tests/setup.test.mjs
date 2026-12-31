@@ -3,9 +3,9 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
-import { codexHook, findHook, install, uninstall } from "../bin/hook.mjs";
+import { codexHook, findHook, install, status, uninstall, withHook } from "../bin/hook.mjs";
 import { commitTemplate, writeTemplate } from "../scripts/create-repo.mjs";
-import { ensureWorkflowScope } from "../scripts/github.mjs";
+import { ensurePages, ensureWorkflowScope } from "../scripts/github.mjs";
 
 let dir;
 beforeEach(() => {
@@ -24,6 +24,8 @@ const json = (...path) => JSON.parse(readFileSync(join(dir, ...path), "utf-8"));
 describe("hook install", () => {
   let exists;
   let create;
+  let page;
+  const deploy = vi.fn();
   const lines = [];
   const run = (options) =>
     install({
@@ -35,6 +37,8 @@ describe("hook install", () => {
         assertCanPush: () => {
           if (!exists) throw new Error("does not exist");
         },
+        ensurePages: () => page,
+        startDeploy: deploy,
       },
       create,
       send: () => ({ machine: "pc-1" }),
@@ -43,6 +47,8 @@ describe("hook install", () => {
   beforeEach(() => {
     exists = false;
     lines.length = 0;
+    page = { url: "https://me.github.io/me-ai-heatmap/", enabled: false };
+    deploy.mockClear();
     create = vi.fn(() => (exists = true));
   });
 
@@ -58,6 +64,45 @@ describe("hook install", () => {
     expect(() => run({ repo: "me/typo" })).toThrow(/does not exist/);
     expect(create).not.toHaveBeenCalled();
     expect(existsSync(join(dir, "claude", "settings.json"))).toBe(false);
+  });
+
+  it("creates the default repo again after it was deleted, but no other one", () => {
+    run();
+    exists = false;
+    run();
+    expect(create).toHaveBeenCalledTimes(2);
+    run({ repo: "me/other" });
+    exists = false;
+    expect(() => run()).toThrow(/does not exist/);
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("deploys when an earlier attempt had not turned the page on", () => {
+    exists = true;
+    page.enabled = true;
+    run();
+    expect(deploy).toHaveBeenCalledOnce();
+    page = { enabled: false };
+    lines.length = 0;
+    run();
+    expect(lines.join("\n")).not.toContain("Your heatmap");
+  });
+
+  it("changes nothing when one of the settings files is broken", () => {
+    mkdirSync(join(dir, "claude"));
+    mkdirSync(join(dir, "codex"));
+    writeFileSync(join(dir, "codex", "hooks.json"), "{ broken");
+    expect(() => run()).toThrow(/not valid JSON/);
+    expect(create).not.toHaveBeenCalled();
+    expect(existsSync(join(dir, "claude", "settings.json"))).toBe(false);
+    expect(() => status({ log: () => {} })).not.toThrow();
+  });
+
+  it("keeps the position of the hook", () => {
+    const [ours, other] = [codexHook("node", "/x/app/bin/session-end.mjs", "linux"), { type: "command", command: "other" }];
+    const settings = { hooks: { SessionEnd: [{ hooks: [ours] }, { hooks: [other] }] } };
+    const next = { ...ours, timeout: 2 };
+    expect(withHook(settings, next).hooks.SessionEnd).toEqual([{ hooks: [next] }, { hooks: [other] }]);
   });
 
   it("hooks into both agents, keeps the Codex text stable, and removes both", () => {
@@ -121,6 +166,19 @@ describe("new repo", () => {
     expect(git("log", "--format=%D|%ae|%s")).toBe("HEAD -> main|1+me@users.noreply.github.com|Initial commit: ai-heatmap [skip ci]");
     expect(git("ls-files")).toContain(".github/workflows/deploy.yml");
     expect(readFileSync(join(repo, "README.md"), "utf-8")).toContain("https://me.github.io/heat/heatmap.svg");
+  });
+});
+
+describe("ensurePages", () => {
+  it("turns the page on only when it is off", () => {
+    let on = false;
+    const api = vi.fn((args) => {
+      if (args.includes("POST")) on = true;
+      else if (!on) throw new Error("HTTP 404");
+      return "https://me.github.io/heat/\n";
+    });
+    expect(ensurePages("me/heat", { api })).toEqual({ url: "https://me.github.io/heat/", enabled: true });
+    expect(ensurePages("me/heat", { api })).toEqual({ url: "https://me.github.io/heat/", enabled: false });
   });
 });
 

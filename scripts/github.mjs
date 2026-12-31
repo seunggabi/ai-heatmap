@@ -128,12 +128,30 @@ export function createPublicRepo(repo) {
   }
 }
 
-export function enablePages(repo) {
+/**
+ * Turn GitHub Pages on unless it is, on every install: an earlier attempt can have
+ * stopped before this step. `url` is missing when it did not work.
+ */
+export function ensurePages(repo, { log = console.log, api = gh } = {}) {
+  const url = () => api(["api", `repos/${repo}/pages`, "--jq", ".html_url"]).trim();
   try {
-    gh(["api", `repos/${repo}/pages`, "-X", "POST", "-f", "build_type=workflow", "--silent"]);
+    try {
+      return { url: url(), enabled: false };
+    } catch (err) {
+      if (!/HTTP 404/.test(err.message)) throw err;
+    }
+    api(["api", `repos/${repo}/pages`, "-X", "POST", "-f", "build_type=workflow", "--silent"]);
+    return { url: url(), enabled: true };
   } catch (err) {
-    if (!(err instanceof ConflictError)) throw err; // 409: already on
+    log(`GitHub Pages could not be turned on: ${err.message}`);
+    log(`Set Source to "GitHub Actions" in https://github.com/${repo}/settings/pages`);
+    return { enabled: false };
   }
+}
+
+/** Uploads only start a deploy when the data changed, so a page turned on late needs a push. */
+export function startDeploy(repo) {
+  gh(["workflow", "run", "deploy.yml", "--repo", repo, "--ref", "main"]);
 }
 
 export function assertCanPush(repo) {
