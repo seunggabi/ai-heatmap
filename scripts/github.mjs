@@ -120,9 +120,9 @@ export function noreplyIdentity() {
   return { name: login, email: `${id}+${login}@users.noreply.github.com` };
 }
 
-export function createPublicRepo(repo) {
+export function createPublicRepo(repo, description = "AI usage cost heatmap") {
   try {
-    gh(["repo", "create", repo, "--public", "--description", "AI usage cost heatmap"]);
+    gh(["repo", "create", repo, "--public", "--description", description]);
   } catch (err) {
     if (!/already exists/i.test(err.message)) throw err; // empty, from an earlier attempt
   }
@@ -197,11 +197,23 @@ export function readBlob(repo, sha) {
   return gh(["api", `repos/${repo}/git/blobs/${sha}`, "-H", "Accept: application/vnd.github.raw+json"]);
 }
 
+/** The README in the root folder, the only one a GitHub profile shows. */
+export function findReadme(repo) {
+  const files = JSON.parse(gh(["api", `repos/${repo}/contents/`])).filter((f) => /^readme(\.|$)/i.test(f.name));
+  return files.find((f) => /\.md$/i.test(f.name)) ?? files[0];
+}
+
 export function putPublic(repo, name, text, sha) {
+  putFile(repo, `public/${name}`, text, {
+    sha, message: `Update public/${name} (${new Date().toISOString().slice(0, 10)})`,
+  });
+}
+
+export function putFile(repo, path, text, { sha, message }) {
   const body = {
-    message: `Update public/${name} (${new Date().toISOString().slice(0, 10)})`,
+    message,
     content: Buffer.from(text).toString("base64"),
     ...(sha && { sha }),
   };
-  gh(["api", `repos/${repo}/contents/public/${name}`, "-X", "PUT", "--input", "-", "--silent"], JSON.stringify(body));
+  gh(["api", `repos/${repo}/contents/${path}`, "-X", "PUT", "--input", "-", "--silent"], JSON.stringify(body));
 }

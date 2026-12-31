@@ -4,8 +4,10 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { readConfig } from "../scripts/config.mjs";
 import { generateSvg } from "../scripts/generate-svg.mjs";
-import { resolveRepo } from "../scripts/github.mjs";
+import { NPX, resolveRepo } from "../scripts/github.mjs";
+import { addToProfile } from "../scripts/profile.mjs";
 import { upload } from "../scripts/upload.mjs";
+import { askYes } from "./ask.mjs";
 import { deleteHeatmap } from "./delete.mjs";
 import * as hook from "./hook.mjs";
 import { init } from "./init.mjs";
@@ -24,7 +26,8 @@ Commands:
                 [--name <machine>]
   hook uninstall                       Stop uploading after sessions
   hook status                          Show the hook and the last upload
-  generate-svg                         Generate heatmap.svg from data.json
+  profile       [--repo <name>]        Show the heatmap on your GitHub profile README
+  generate-svg                         Generate the SVG images from data.json
   delete        [--repo <name>]        Delete the heatmap GitHub repo
   deploy        [--repo <name>]        Deploy to Vercel (SVG API endpoint)
 
@@ -61,6 +64,18 @@ function orExit(step) {
   }
 }
 
+/** Ask on the first computer only. The profile is public, so never change it without a yes. */
+function offerProfile({ repo, created, page }) {
+  if (!page.url) return;
+  if (!created || !process.stdin.isTTY || !process.stdout.isTTY) {
+    console.log(`Show it on your GitHub profile: ${NPX} profile`);
+    return;
+  }
+  askYes("\nShow the heatmap, with its total cost, on your public GitHub profile?", () =>
+    orExit(() => addToProfile({ repo })),
+  );
+}
+
 switch (command) {
   case "init":
     orExit(() => init(getArg("--repo") || args[0]));
@@ -83,9 +98,15 @@ switch (command) {
       console.log(HELP);
       process.exit(1);
     }
-    orExit(() => action({ repo: getArg("--repo") ?? undefined, name: getArg("--name") ?? undefined }));
+    orExit(() => {
+      const result = action({ repo: getArg("--repo") ?? undefined, name: getArg("--name") ?? undefined });
+      if (args[0] === "install") offerProfile(result);
+    });
     break;
   }
+  case "profile":
+    orExit(() => addToProfile({ repo: getArg("--repo") ?? readConfig().repo }));
+    break;
   case "delete":
     orExit(() => deleteHeatmap(getArg("--repo") || args[0]));
     break;

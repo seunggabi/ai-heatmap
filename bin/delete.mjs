@@ -8,6 +8,7 @@ export function deleteHeatmap(repoArg) {
   console.log(`Deleting GitHub repo: ${repo}...`);
   github.deleteRepo(repo);
   console.log(`Deleted ${repo}`);
+  console.log("If your GitHub profile shows the heatmap, remove its ai-heatmap block from that README too.");
 
   const dir = resolve(process.cwd(), repo.split("/")[1]);
   if (!existsSync(dir)) return;

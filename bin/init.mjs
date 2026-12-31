@@ -1,11 +1,11 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { createInterface } from "node:readline";
 import { execSync } from "node:child_process";
 import { readConfig } from "../scripts/config.mjs";
 import { createRepo } from "../scripts/create-repo.mjs";
 import * as github from "../scripts/github.mjs";
 import { upload } from "../scripts/upload.mjs";
+import { askYes } from "./ask.mjs";
 
 /** Create the heatmap repo and keep a local copy of it in the current folder. */
 export function init(repoArg) {
@@ -28,22 +28,21 @@ Done! Your heatmap repo is ready:
 
 Upload after every Claude Code and Codex session:
   ${github.NPX} hook install --repo ${repo}
+
+Show it on your GitHub profile:
+  ${github.NPX} profile --repo ${repo}
 `);
 
   if (process.stdin.isTTY) askForStar();
 }
 
 function askForStar() {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  rl.question("⭐ Star https://github.com/seunggabi/ai-heatmap ? (y/n) ", (answer) => {
-    rl.close();
-    if (answer.toLowerCase() === "y") {
-      try {
-        execSync("gh api user/starred/seunggabi/ai-heatmap -X PUT", { stdio: "ignore" });
-        console.log("Thanks for starring! ⭐");
-      } catch {
-        console.log("Star skipped (gh CLI not available or auth needed).");
-      }
+  askYes("⭐ Star https://github.com/seunggabi/ai-heatmap ?", () => {
+    try {
+      execSync("gh api user/starred/seunggabi/ai-heatmap -X PUT", { stdio: "ignore" });
+      console.log("Thanks for starring! ⭐");
+    } catch {
+      console.log("Star skipped (gh CLI not available or auth needed).");
     }
   });
 }

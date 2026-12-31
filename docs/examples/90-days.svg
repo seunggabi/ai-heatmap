@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="236" viewBox="0 0 500 236">
+<rect width="100%" height="100%" fill="transparent" rx="6"/>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#24292f}.month{font-size:10px}.day{font-size:10px}.legend-label{font-size:10px;fill:#666}.total{font-size:11px;font-weight:600}.stat{font-size:11px;fill:#666}.stat-val{font-size:11px;font-weight:600;fill:#24292f}.bar-label{font-size:11px;fill:#666}.bar-val{font-size:10px;fill:#666}.section-title{font-size:12px;font-weight:600}</style>
+<text x="52" y="30" class="month">Oct</text>
+<text x="152" y="30" class="month">Nov</text>
+<text x="252" y="30" class="month">Dec</text>
+<text x="16" y="74" class="day">Mon</text>
+<text x="16" y="114" class="day">Wed</text>
+<text x="16" y="154" class="day">Fri</text>
+<rect x="52" y="160" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-03 (Sat)&#10;No data</title></rect>
+<rect x="72" y="40" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-04 (Sun)&#10;No data</title></rect>
+<rect x="72" y="60" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-10-05 (Mon)&#10;Cost: $6.62</title></rect>
+<rect x="72" y="80" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-10-06 (Tue)&#10;Cost: $7.53</title></rect>
+<rect x="72" y="100" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-07 (Wed)&#10;No data</title></rect>
+<rect x="72" y="120" width="16" height="16" rx="3" fill="#196127"><title>2026-10-08 (Thu)&#10;Cost: $19.73</title></rect>
+<rect x="72" y="140" width="16" height="16" rx="3" fill="#196127"><title>2026-10-09 (Fri)&#10;Cost: $19.09</title></rect>
+<rect x="72" y="160" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-10 (Sat)&#10;No data</title></rect>
+<rect x="92" y="40" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-11 (Sun)&#10;No data</title></rect>
+<rect x="92" y="60" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-10-12 (Mon)&#10;Cost: $1.00</title></rect>
+<rect x="92" y="80" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-10-13 (Tue)&#10;Cost: $4.62</title></rect>
+<rect x="92" y="100" width="16" height="16" rx="3" fill="#239a3b"><title>2026-10-14 (Wed)&#10;Cost: $13.67</title></rect>
+<rect x="92" y="120" width="16" height="16" rx="3" fill="#239a3b"><title>2026-10-15 (Thu)&#10;Cost: $14.88</title></rect>
+<rect x="92" y="140" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-16 (Fri)&#10;No data</title></rect>
+<rect x="92" y="160" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-17 (Sat)&#10;No data</title></rect>
+<rect x="112" y="40" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-18 (Sun)&#10;No data</title></rect>
+<rect x="112" y="60" width="16" height="16" rx="3" fill="#239a3b"><title>2026-10-19 (Mon)&#10;Cost: $13.47</title></rect>
+<rect x="112" y="80" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-10-20 (Tue)&#10;Cost: $9.27</title></rect>
+<rect x="112" y="100" width="16" height="16" rx="3" fill="#196127"><title>2026-10-21 (Wed)&#10;Cost: $18.07</title></rect>
+<rect x="112" y="120" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-10-22 (Thu)&#10;Cost: $9.25</title></rect>
+<rect x="112" y="140" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-10-23 (Fri)&#10;Cost: $5.91</title></rect>
+<rect x="112" y="160" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-24 (Sat)&#10;No data</title></rect>
+<rect x="132" y="40" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-25 (Sun)&#10;No data</title></rect>
+<rect x="132" y="60" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-10-26 (Mon)&#10;Cost: $6.19</title></rect>
+<rect x="132" y="80" width="16" height="16" rx="3" fill="#239a3b"><title>2026-10-27 (Tue)&#10;Cost: $13.45</title></rect>
+<rect x="132" y="100" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-28 (Wed)&#10;No data</title></rect>
+<rect x="132" y="120" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-10-29 (Thu)&#10;Cost: $7.75</title></rect>
+<rect x="132" y="140" width="16" height="16" rx="3" fill="#239a3b"><title>2026-10-30 (Fri)&#10;Cost: $14.08</title></rect>
+<rect x="132" y="160" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-10-31 (Sat)&#10;No data</title></rect>
+<rect x="152" y="40" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-11-01 (Sun)&#10;No data</title></rect>
+<rect x="152" y="60" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-11-02 (Mon)&#10;Cost: $5.16</title></rect>
+<rect x="152" y="80" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-11-03 (Tue)&#10;Cost: $8.26</title></rect>
+<rect x="152" y="100" width="16" height="16" rx="3" fill="#196127"><title>2026-11-04 (Wed)&#10;Cost: $21.71</title></rect>
+<rect x="152" y="120" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-11-05 (Thu)&#10;Cost: $9.68</title></rect>
+<rect x="152" y="140" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-11-06 (Fri)&#10;Cost: $9.93</title></rect>
+<rect x="152" y="160" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-11-07 (Sat)&#10;Cost: $2.32</title></rect>
+<rect x="172" y="40" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-11-08 (Sun)&#10;Cost: $7.15</title></rect>
+<rect x="172" y="60" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-11-09 (Mon)&#10;Cost: $2.29</title></rect>
+<rect x="172" y="80" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-11-10 (Tue)&#10;Cost: $10.15</title></rect>
+<rect x="172" y="100" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-11-11 (Wed)&#10;Cost: $2.51</title></rect>
+<rect x="172" y="120" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-11-12 (Thu)&#10;Cost: $6.93</title></rect>
+<rect x="172" y="140" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-11-13 (Fri)&#10;Cost: $3.08</title></rect>
+<rect x="172" y="160" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-11-14 (Sat)&#10;Cost: $6.66</title></rect>
+<rect x="192" y="40" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-11-15 (Sun)&#10;Cost: $9.27</title></rect>
+<rect x="192" y="60" width="16" height="16" rx="3" fill="#196127"><title>2026-11-16 (Mon)&#10;Cost: $19.21</title></rect>
+<rect x="192" y="80" width="16" height="16" rx="3" fill="#239a3b"><title>2026-11-17 (Tue)&#10;Cost: $12.57</title></rect>
+<rect x="192" y="100" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-11-18 (Wed)&#10;No data</title></rect>
+<rect x="192" y="120" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-11-19 (Thu)&#10;Cost: $3.09</title></rect>
+<rect x="192" y="140" width="16" height="16" rx="3" fill="#196127"><title>2026-11-20 (Fri)&#10;Cost: $18.92</title></rect>
+<rect x="192" y="160" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-11-21 (Sat)&#10;No data</title></rect>
+<rect x="212" y="40" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-11-22 (Sun)&#10;No data</title></rect>
+<rect x="212" y="60" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-11-23 (Mon)&#10;No data</title></rect>
+<rect x="212" y="80" width="16" height="16" rx="3" fill="#196127"><title>2026-11-24 (Tue)&#10;Cost: $25.78</title></rect>
+<rect x="212" y="100" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-11-25 (Wed)&#10;Cost: $2.68</title></rect>
+<rect x="212" y="120" width="16" height="16" rx="3" fill="#196127"><title>2026-11-26 (Thu)&#10;Cost: $22.28</title></rect>
+<rect x="212" y="140" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-11-27 (Fri)&#10;No data</title></rect>
+<rect x="212" y="160" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-11-28 (Sat)&#10;No data</title></rect>
+<rect x="232" y="40" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-11-29 (Sun)&#10;No data</title></rect>
+<rect x="232" y="60" width="16" height="16" rx="3" fill="#239a3b"><title>2026-11-30 (Mon)&#10;Cost: $14.03</title></rect>
+<rect x="232" y="80" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-12-01 (Tue)&#10;Cost: $4.88</title></rect>
+<rect x="232" y="100" width="16" height="16" rx="3" fill="#196127"><title>2026-12-02 (Wed)&#10;Cost: $18.00</title></rect>
+<rect x="232" y="120" width="16" height="16" rx="3" fill="#196127"><title>2026-12-03 (Thu)&#10;Cost: $25.12</title></rect>
+<rect x="232" y="140" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-12-04 (Fri)&#10;Cost: $0.75</title></rect>
+<rect x="232" y="160" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-12-05 (Sat)&#10;No data</title></rect>
+<rect x="252" y="40" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-12-06 (Sun)&#10;No data</title></rect>
+<rect x="252" y="60" width="16" height="16" rx="3" fill="#196127"><title>2026-12-07 (Mon)&#10;Cost: $18.43</title></rect>
+<rect x="252" y="80" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-12-08 (Tue)&#10;Cost: $1.21</title></rect>
+<rect x="252" y="100" width="16" height="16" rx="3" fill="#196127"><title>2026-12-09 (Wed)&#10;Cost: $26.23</title></rect>
+<rect x="252" y="120" width="16" height="16" rx="3" fill="#196127"><title>2026-12-10 (Thu)&#10;Cost: $18.21</title></rect>
+<rect x="252" y="140" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-12-11 (Fri)&#10;Cost: $5.86</title></rect>
+<rect x="252" y="160" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-12-12 (Sat)&#10;No data</title></rect>
+<rect x="272" y="40" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-12-13 (Sun)&#10;No data</title></rect>
+<rect x="272" y="60" width="16" height="16" rx="3" fill="#c6e48b"><title>2026-12-14 (Mon)&#10;Cost: $0.61</title></rect>
+<rect x="272" y="80" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-12-15 (Tue)&#10;No data</title></rect>
+<rect x="272" y="100" width="16" height="16" rx="3" fill="#196127"><title>2026-12-16 (Wed)&#10;Cost: $26.48</title></rect>
+<rect x="272" y="120" width="16" height="16" rx="3" fill="#196127"><title>2026-12-17 (Thu)&#10;Cost: $20.23</title></rect>
+<rect x="272" y="140" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-12-18 (Fri)&#10;No data</title></rect>
+<rect x="272" y="160" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-12-19 (Sat)&#10;No data</title></rect>
+<rect x="292" y="40" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-12-20 (Sun)&#10;No data</title></rect>
+<rect x="292" y="60" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-12-21 (Mon)&#10;Cost: $6.63</title></rect>
+<rect x="292" y="80" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-12-22 (Tue)&#10;Cost: $11.87</title></rect>
+<rect x="292" y="100" width="16" height="16" rx="3" fill="#239a3b"><title>2026-12-23 (Wed)&#10;Cost: $15.61</title></rect>
+<rect x="292" y="120" width="16" height="16" rx="3" fill="#196127"><title>2026-12-24 (Thu)&#10;Cost: $23.16</title></rect>
+<rect x="292" y="140" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-12-25 (Fri)&#10;Cost: $8.45</title></rect>
+<rect x="292" y="160" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-12-26 (Sat)&#10;No data</title></rect>
+<rect x="312" y="40" width="16" height="16" rx="3" fill="#ebedf0"><title>2026-12-27 (Sun)&#10;No data</title></rect>
+<rect x="312" y="60" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-12-28 (Mon)&#10;Cost: $8.05</title></rect>
+<rect x="312" y="80" width="16" height="16" rx="3" fill="#7bc96f"><title>2026-12-29 (Tue)&#10;Cost: $10.28</title></rect>
+<rect x="312" y="100" width="16" height="16" rx="3" fill="#239a3b"><title>2026-12-30 (Wed)&#10;Cost: $17.71</title></rect>
+<rect x="312" y="120" width="16" height="16" rx="3" fill="#239a3b"><title>2026-12-31 (Thu)&#10;Cost: $15.19</title></rect>
+<text x="324" y="205" class="legend-label">Less</text>
+<rect x="364" y="190" width="16" height="16" rx="3" fill="#ebedf0"/>
+<rect x="384" y="190" width="16" height="16" rx="3" fill="#c6e48b"/>
+<rect x="404" y="190" width="16" height="16" rx="3" fill="#7bc96f"/>
+<rect x="424" y="190" width="16" height="16" rx="3" fill="#239a3b"/>
+<rect x="444" y="190" width="16" height="16" rx="3" fill="#196127"/>
+<text x="464" y="205" class="legend-label">More</text>
+<text x="52" y="205" class="total">💰 Total: $691.25 across 90 days (2026)</text>
+
+
+</svg>

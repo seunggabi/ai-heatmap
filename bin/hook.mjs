@@ -184,6 +184,7 @@ export function install({ repo: repoArg, name, log = console.log, gh = github, s
   if (page.url) log(`Your heatmap${created || page.enabled ? ", ready in a few minutes" : ""}: ${page.url}`);
   if (created) log("On your other computers, run the same command.");
   log(`Turn it off with: ${github.NPX} hook uninstall`);
+  return { repo, created, page };
 }
 
 export function uninstall({ log = console.log } = {}) {
