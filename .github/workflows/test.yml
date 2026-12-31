@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A new commit of a pull request replaces its older run. Each commit of main keeps its own.
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:
