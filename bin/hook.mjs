@@ -104,12 +104,16 @@ function copyApp(app) {
 export function install({ repo: repoArg, name, log = console.log, gh = github, send = upload }) {
   const home = homeDir();
   const previous = readConfig(home);
+  gh.ensureLogin({ log });
   const repo = gh.resolveRepo(repoArg ?? previous.repo);
-  if (!gh.canPush(repo)) throw new Error(`Your gh login cannot push to ${repo}`);
+  gh.assertCanPush(repo);
 
   // Upload once before touching any setting, so every problem shows up here
   // and not later in the background.
+  const { pending, state } = paths(home);
+  const done = existsSync(pending) ? readFileSync(pending, "utf-8") : "";
   const { machine } = send({ repo, name: name ?? previous.name, log });
+  writeAtomic(state, JSON.stringify({ done, uploadedAt: Date.now() }));
 
   const app = join(home, "app");
   copyApp(app);
@@ -129,7 +133,7 @@ export function install({ repo: repoArg, name, log = console.log, gh = github, s
   log(`\nHook installed in ${settingsPath()}`);
   if (backup) log(`Backup of the previous settings: ${backup}`);
   log(`This computer uploads to ${repo} as public/${machineFile(machine)} after each Claude Code session.`);
-  log("Turn it off with: npx ai-heatmap hook uninstall");
+  log(`Turn it off with: ${github.NPX} hook uninstall`);
 }
 
 export function uninstall({ log = console.log } = {}) {
