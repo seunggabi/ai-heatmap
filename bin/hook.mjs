@@ -5,6 +5,7 @@ import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
 import { homeDir, readConfig, readJson, writeAtomic, writeConfig } from "../scripts/config.mjs";
+import { createRepo } from "../scripts/create-repo.mjs";
 import * as github from "../scripts/github.mjs";
 import { machineFile } from "../scripts/machine-name.mjs";
 import { upload } from "../scripts/upload.mjs";
@@ -15,9 +16,12 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const settingsPath = () =>
   join(process.env.CLAUDE_CONFIG_DIR || join(os.homedir(), ".claude"), "settings.json");
 
+const codexDir = () => process.env.CODEX_HOME || join(os.homedir(), ".codex");
+export const codexHooksPath = () => join(codexDir(), "hooks.json");
+
 const isOurs = (hook) =>
   hook?.type === "command" &&
-  [hook.command, ...(hook.args ?? [])].some((part) => /[\\/]app[\\/]bin[\\/]session-end\.mjs$/.test(part));
+  [hook.command, ...(hook.args ?? [])].some((part) => /[\\/]app[\\/]bin[\\/]session-end\.mjs["']?$/.test(part));
 
 export function findHook(settings) {
   const groups = settings?.hooks?.SessionEnd;
@@ -89,6 +93,17 @@ export function stableNode(path = process.env.PATH ?? "", execPath = process.exe
   return execPath;
 }
 
+/**
+ * Codex takes one command line instead of `args`, and gives SessionEnd at most 3 seconds.
+ * On Windows the line can reach cmd or PowerShell. Only a bare `node` first works in both.
+ * Codex asks for approval again when this text changes, so keep it stable.
+ */
+export function codexHook(node, script, platform = process.platform) {
+  const quote = (text) => `'${text.replaceAll("'", `'\\''`)}'`;
+  const command = platform === "win32" ? `node "${script}"` : `${quote(node)} ${quote(script)}`;
+  return { type: "command", command, timeout: 3 };
+}
+
 // The hook runs from a copy, because the npx cache can be cleared at any time.
 function copyApp(app) {
   rmSync(app, { recursive: true, force: true });
@@ -101,11 +116,16 @@ function copyApp(app) {
   copyFileSync(join(root, "package.json"), join(app, "package.json"));
 }
 
-export function install({ repo: repoArg, name, log = console.log, gh = github, send = upload }) {
+export function install({ repo: repoArg, name, log = console.log, gh = github, send = upload, create = createRepo }) {
   const home = homeDir();
   const previous = readConfig(home);
   gh.ensureLogin({ log });
-  const repo = gh.resolveRepo(repoArg ?? previous.repo);
+  const wanted = repoArg ?? previous.repo;
+  const repo = gh.resolveRepo(wanted);
+  // The first computer creates the repo. A full owner/name must already exist:
+  // a typo in it should not become a new public repo.
+  const created = !wanted?.includes("/") && gh.isMissingOrEmpty(repo);
+  if (created) create(repo, { log, gh });
   gh.assertCanPush(repo);
 
   // Upload once before touching any setting, so every problem shows up here
@@ -123,24 +143,42 @@ export function install({ repo: repoArg, name, log = console.log, gh = github, s
     .join(delimiter);
   writeConfig({ ...previous, repo, name: machine, path }, home);
 
-  const hook = {
-    type: "command",
-    command: stableNode(),
-    args: [join(app, "bin", "session-end.mjs")],
-    timeout: 10,
+  const node = stableNode();
+  const script = join(app, "bin", "session-end.mjs");
+  const codex = existsSync(codexDir());
+  const claude = existsSync(dirname(settingsPath())) || !codex;
+  const add = (label, path, hook) => {
+    const { backup } = editSettings((settings) => withHook(settings, hook), path);
+    log(`${label} hook installed in ${path}`);
+    if (backup) log(`Backup of the previous settings: ${backup}`);
   };
-  const { backup } = editSettings((settings) => withHook(settings, hook));
-  log(`\nHook installed in ${settingsPath()}`);
-  if (backup) log(`Backup of the previous settings: ${backup}`);
-  log(`This computer uploads to ${repo} as public/${machineFile(machine)} after each Claude Code session.`);
+  log("");
+  if (claude) add("Claude Code", settingsPath(), { type: "command", command: node, args: [script], timeout: 10 });
+  if (codex) {
+    add("Codex", codexHooksPath(), codexHook(node, script));
+    log("One step is left for Codex: open it, type /hooks and trust this hook. Codex skips it until then.");
+  }
+  const agents = [claude && "Claude Code", codex && "Codex"].filter(Boolean).join(" and ");
+  log(`\nThis computer uploads to ${repo} as public/${machineFile(machine)} after each ${agents} session.`);
+  if (created) {
+    const [owner, repoName] = repo.split("/");
+    log(`Your heatmap is ready in a few minutes: https://${owner}.github.io/${repoName}/`);
+    log("On your other computers, run the same command.");
+  }
   log(`Turn it off with: ${github.NPX} hook uninstall`);
 }
 
 export function uninstall({ log = console.log } = {}) {
-  const { changed, backup } = editSettings(withoutHook);
+  const results = [settingsPath(), codexHooksPath()]
+    .filter((path) => existsSync(path))
+    .map((path) => ({ path, ...editSettings(withoutHook, path) }))
+    .filter(({ changed }) => changed);
   rmSync(join(homeDir(), "app"), { recursive: true, force: true });
-  log(changed ? `Hook removed from ${settingsPath()}` : "The hook was not installed.");
-  if (backup) log(`Backup of the previous settings: ${backup}`);
+  if (!results.length) log("The hook was not installed.");
+  for (const { path, backup } of results) {
+    log(`Hook removed from ${path}`);
+    log(`Backup of the previous settings: ${backup}`);
+  }
 }
 
 export function status({ log = console.log } = {}) {
@@ -151,11 +189,13 @@ export function status({ log = console.log } = {}) {
   const hook = findHook(settings);
   const time = (ms) => (ms ? new Date(ms).toLocaleString() : "never");
 
-  log(`Hook:           ${hook ? "installed" : "not installed"} (${settingsPath()})`);
-  if (hook && ![hook.command, ...hook.args].every((p) => existsSync(p))) {
+  log(`Claude Code:    ${hook ? "installed" : "not installed"} (${settingsPath()})`);
+  if (hook && ![hook.command, ...(hook.args ?? [])].every((p) => existsSync(p))) {
     log("                a file it needs is missing, run `hook install` again");
   }
   if (settings.disableAllHooks) log("                but `disableAllHooks` is on, so it does not run");
+  const codex = findHook(readJson(codexHooksPath(), {}));
+  log(`Codex:          ${codex ? "installed, runs once trusted with /hooks in Codex" : "not installed"} (${codexHooksPath()})`);
   if (!config.repo) return;
   log(`Uploads to:     ${config.repo} as public/${machineFile(config.name)}`);
   log(`Last upload:    ${time(state.uploadedAt)}`);

@@ -66,7 +66,7 @@ export function ensureLogin({
   log = console.log,
   interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY),
   loggedIn = isLoggedIn,
-  login = () => spawnSync("gh", ["auth", "login", "--hostname", "github.com", "--web"], { stdio: "inherit" }),
+  login = () => spawnSync("gh", ["auth", "login", "--hostname", "github.com", "--web", "--scopes", "workflow"], { stdio: "inherit" }),
 } = {}) {
   if (loggedIn()) return;
   if (!interactive) {
@@ -82,6 +82,58 @@ export function resolveRepo(repo) {
   if (repo?.includes("/")) return repo;
   const owner = gh(["api", "user", "--jq", ".login"]).trim();
   return `${owner}/${repo || `${owner}-ai-heatmap`}`;
+}
+
+/** True for a repo that does not exist, and for one without a first commit. */
+export function isMissingOrEmpty(repo) {
+  try {
+    gh(["api", `repos/${repo}/contents/`, "--silent"]);
+    return false;
+  } catch (err) {
+    if (/HTTP 404/.test(err.message)) return true;
+    throw err;
+  }
+}
+
+/** The new repo contains a workflow file, which GitHub only accepts with this scope. */
+export function ensureWorkflowScope({
+  log = console.log,
+  interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY),
+  headers = () => gh(["api", "-i", "user"]),
+  refresh = () => spawnSync("gh", ["auth", "refresh", "--hostname", "github.com", "--scopes", "workflow"], { stdio: "inherit" }),
+} = {}) {
+  const missing = () => {
+    const scopes = headers().match(/^x-oauth-scopes:(.*)$/im)?.[1]; // fine-grained tokens have no such header
+    return scopes !== undefined && !scopes.split(",").some((s) => s.trim() === "workflow");
+  };
+  if (!missing()) return;
+  const command = "gh auth refresh --hostname github.com --scopes workflow";
+  if (!interactive) throw new Error(`Your GitHub login may not add workflows. Run \`${command}\`, then run the same command again.`);
+  log("Creating the heatmap repo needs one more GitHub permission (workflow).\n");
+  refresh();
+  if (missing()) throw new Error(`The permission was not added. Run \`${command}\`, then run the same command again.`);
+}
+
+/** The commit is public, so sign it with GitHub's noreply address. */
+export function noreplyIdentity() {
+  const { id, login } = JSON.parse(gh(["api", "user"]));
+  return { name: login, email: `${id}+${login}@users.noreply.github.com` };
+}
+
+export function createPublicRepo(repo) {
+  try {
+    gh(["repo", "create", repo, "--public", "--description", "AI usage cost heatmap"]);
+  } catch (err) {
+    if (!/already exists/i.test(err.message)) throw err; // empty, from an earlier attempt
+  }
+}
+
+export function enablePages(repo) {
+  try {
+    gh(["api", `repos/${repo}/pages`, "-X", "POST", "-f", "build_type=workflow", "--silent"]);
+  } catch (err) {
+    if (!(err instanceof ConflictError)) throw err; // 409: already on
+  }
 }
 
 export function assertCanPush(repo) {

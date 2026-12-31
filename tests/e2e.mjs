@@ -13,6 +13,7 @@ const claude = join(dir, "claude config");
 const home = join(dir, "home");
 process.env.CLAUDE_CONFIG_DIR = claude;
 process.env.AI_HEATMAP_HOME = home;
+process.env.CODEX_HOME = join(dir, "codex"); // never the real one
 
 const { install, status, uninstall } = await import("../bin/hook.mjs");
 const { anonymousName } = await import("../scripts/machine-name.mjs");

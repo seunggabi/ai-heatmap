@@ -1,0 +1,128 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import os from "node:os";
+import { codexHook, findHook, install, uninstall } from "../bin/hook.mjs";
+import { commitTemplate, writeTemplate } from "../scripts/create-repo.mjs";
+import { ensureWorkflowScope } from "../scripts/github.mjs";
+
+let dir;
+beforeEach(() => {
+  dir = mkdtempSync(join(os.tmpdir(), "ai heatmap "));
+  vi.stubEnv("AI_HEATMAP_HOME", join(dir, "home"));
+  vi.stubEnv("CLAUDE_CONFIG_DIR", join(dir, "claude"));
+  vi.stubEnv("CODEX_HOME", join(dir, "codex"));
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+});
+
+const json = (...path) => JSON.parse(readFileSync(join(dir, ...path), "utf-8"));
+
+describe("hook install", () => {
+  let exists;
+  let create;
+  const lines = [];
+  const run = (options) =>
+    install({
+      log: (line) => lines.push(line),
+      gh: {
+        ensureLogin: () => {},
+        resolveRepo: (r) => (r?.includes("/") ? r : `me/${r || "me-ai-heatmap"}`),
+        isMissingOrEmpty: () => !exists,
+        assertCanPush: () => {
+          if (!exists) throw new Error("does not exist");
+        },
+      },
+      create,
+      send: () => ({ machine: "pc-1" }),
+      ...options,
+    });
+  beforeEach(() => {
+    exists = false;
+    lines.length = 0;
+    create = vi.fn(() => (exists = true));
+  });
+
+  it("creates the repo on the first computer only", () => {
+    run();
+    expect(create.mock.calls[0][0]).toBe("me/me-ai-heatmap");
+    expect(lines.join("\n")).toContain("https://me.github.io/me-ai-heatmap/");
+    run();
+    expect(create).toHaveBeenCalledOnce();
+  });
+
+  it("does not create a repo from a full name", () => {
+    expect(() => run({ repo: "me/typo" })).toThrow(/does not exist/);
+    expect(create).not.toHaveBeenCalled();
+    expect(existsSync(join(dir, "claude", "settings.json"))).toBe(false);
+  });
+
+  it("hooks into both agents, keeps the Codex text stable, and removes both", () => {
+    mkdirSync(join(dir, "claude"));
+    mkdirSync(join(dir, "codex"));
+    run();
+    expect(findHook(json("claude", "settings.json")).args).toHaveLength(1);
+    const first = readFileSync(join(dir, "codex", "hooks.json"), "utf-8");
+    expect(findHook(JSON.parse(first))).toMatchObject({ timeout: 3 });
+    run();
+    expect(readFileSync(join(dir, "codex", "hooks.json"), "utf-8")).toBe(first);
+    uninstall({ log: () => {} });
+    expect(json("claude", "settings.json")).toEqual({});
+    expect(json("codex", "hooks.json")).toEqual({});
+  });
+
+  it("only touches the agents that are there", () => {
+    mkdirSync(join(dir, "codex"));
+    run();
+    expect(existsSync(join(dir, "claude"))).toBe(false);
+    expect(existsSync(join(dir, "codex", "hooks.json"))).toBe(true);
+  });
+});
+
+describe("codexHook", () => {
+  it("starts with a bare node on Windows, for cmd and PowerShell", () => {
+    const { command } = codexHook("C:\\Program Files\\nodejs\\node.exe", "C:\\Users\\a b\\app\\bin\\session-end.mjs", "win32");
+    expect(command).toBe('node "C:\\Users\\a b\\app\\bin\\session-end.mjs"');
+  });
+
+  it.skipIf(process.platform === "win32")("survives spaces and quotes in a shell", () => {
+    const { command } = codexHook("echo", "/it's a $HOME/app/bin/session-end.mjs", "linux");
+    expect(spawnSync("sh", ["-c", command], { encoding: "utf-8" }).stdout).toBe("/it's a $HOME/app/bin/session-end.mjs\n");
+  });
+});
+
+describe("new repo", () => {
+  it("makes one commit on main without any git settings", () => {
+    vi.stubEnv("GIT_CONFIG_GLOBAL", join(dir, "none"));
+    vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
+    const repo = join(dir, "repo");
+    writeTemplate(repo, "me/heat");
+    commitTemplate(repo, { name: "me", email: "1+me@users.noreply.github.com" });
+    const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf-8" }).trim();
+    expect(git("log", "--format=%D|%ae|%s")).toBe("HEAD -> main|1+me@users.noreply.github.com|Initial commit: ai-heatmap [skip ci]");
+    expect(git("ls-files")).toContain(".github/workflows/deploy.yml");
+    expect(readFileSync(join(repo, "README.md"), "utf-8")).toContain("https://me.github.io/heat/heatmap.svg");
+  });
+});
+
+describe("ensureWorkflowScope", () => {
+  const scope = (value) => () => `HTTP/2.0 200 OK\r\nX-Oauth-Scopes: ${value}\r\n\r\n{}`;
+  const options = { log: () => {}, interactive: true };
+
+  it("asks only when the scope is missing", () => {
+    const refresh = vi.fn();
+    ensureWorkflowScope({ ...options, headers: scope("repo, workflow"), refresh });
+    ensureWorkflowScope({ ...options, headers: () => "HTTP/2.0 200 OK\r\n\r\n{}", refresh });
+    expect(refresh).not.toHaveBeenCalled();
+    let headers = scope("repo");
+    ensureWorkflowScope({ ...options, headers: () => headers(), refresh: () => (headers = scope("repo, workflow")) });
+  });
+
+  it("stops when it cannot get the scope", () => {
+    expect(() => ensureWorkflowScope({ ...options, headers: scope("repo"), refresh: () => {} })).toThrow(/not added/);
+    expect(() => ensureWorkflowScope({ ...options, interactive: false, headers: scope("repo") })).toThrow(/gh auth refresh/);
+  });
+});
