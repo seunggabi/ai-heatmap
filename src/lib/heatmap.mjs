@@ -94,7 +94,8 @@ export function renderHeatmap(days, options = {}) {
   const weeks = groupByWeeks(data);
 
   const cols = weeks.length;
-  const svgW = PAD * 2 + LABEL_W + cols * (BLOCK + GAP) + GAP;
+  // A few weeks are narrower than the line below them, with the total and the legend.
+  const svgW = Math.max(PAD * 2 + LABEL_W + cols * (BLOCK + GAP) + GAP, 400 + 5 * (BLOCK + GAP));
   const svgH = PAD * 2 + HEADER_H + 7 * (BLOCK + GAP) + GAP + 36;
 
   // Month labels
