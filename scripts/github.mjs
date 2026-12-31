@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 /** Works without an npm release, unlike `npx ai-heatmap`. */
-export const NPX = "npx --yes github:seunggabi/ai-heatmap";
+export const NPX = "npx --yes --allow-git=root github:seunggabi/ai-heatmap";
 
 /** Someone else changed the file or the branch between our read and our write. */
 export class ConflictError extends Error {}

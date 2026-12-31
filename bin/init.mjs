@@ -129,7 +129,7 @@ readmeLines.push(
   "### Update after every Claude Code session",
   "",
   "```bash",
-  "npx --yes github:seunggabi/ai-heatmap hook install",
+  "npx --yes --allow-git=root github:seunggabi/ai-heatmap hook install",
   "```",
   "",
   `## [Dynamic SVG (by Vercel)](https://${repoName}.vercel.app/)`,
