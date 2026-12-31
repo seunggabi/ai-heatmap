@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
@@ -19,7 +19,6 @@ export function writeTemplate(targetDir, repo) {
     version: "1.0.0",
     type: "module",
     scripts: {
-      generate: "npx ai-heatmap generate",
       dev: "vite",
       build: "vite build",
       preview: "vite preview",
@@ -60,25 +59,7 @@ export function writeTemplate(targetDir, repo) {
   // .gitignore (npm renames .gitignore to .npmignore during install, so generate it)
   writeFileSync(resolve(targetDir, ".gitignore"), "node_modules\ndist\n");
 
-  // Copy src/
-  mkdirSync(resolve(targetDir, "src"), { recursive: true });
-  const srcFiles = ["main.tsx", "App.tsx", "App.css", "vite-env.d.ts"];
-  for (const f of srcFiles) {
-    copyFileSync(
-      resolve(templateRoot, "src", f),
-      resolve(targetDir, "src", f),
-    );
-  }
-
-  // Copy src/lib/
-  mkdirSync(resolve(targetDir, "src/lib"), { recursive: true });
-  const libFiles = ["constants.ts", "utils.ts", "svg-builder.ts"];
-  for (const f of libFiles) {
-    copyFileSync(
-      resolve(templateRoot, "src/lib", f),
-      resolve(targetDir, "src/lib", f),
-    );
-  }
+  cpSync(resolve(templateRoot, "src"), resolve(targetDir, "src"), { recursive: true });
 
   // Copy api/
   mkdirSync(resolve(targetDir, "api"), { recursive: true });

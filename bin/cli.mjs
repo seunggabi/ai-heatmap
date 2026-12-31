@@ -1,15 +1,14 @@
 #!/usr/bin/env node
 import { execSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { readConfig } from "../scripts/config.mjs";
+import { generateSvg } from "../scripts/generate-svg.mjs";
 import { resolveRepo } from "../scripts/github.mjs";
 import { upload } from "../scripts/upload.mjs";
+import { deleteHeatmap } from "./delete.mjs";
 import * as hook from "./hook.mjs";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = resolve(__dirname, "..");
+import { init } from "./init.mjs";
 
 const [command, ...args] = process.argv.slice(2);
 
@@ -63,12 +62,9 @@ function orExit(step) {
 }
 
 switch (command) {
-  case "init": {
-    const script = resolve(__dirname, "init.mjs");
-    const repoName = getArg("--repo") || args[0] || "";
-    execSync(`node ${script} ${repoName}`, { stdio: "inherit" });
+  case "init":
+    orExit(() => init(getArg("--repo") || args[0]));
     break;
-  }
   case "update": {
     orExit(() =>
       upload({
@@ -90,17 +86,12 @@ switch (command) {
     orExit(() => action({ repo: getArg("--repo") ?? undefined, name: getArg("--name") ?? undefined }));
     break;
   }
-  case "delete": {
-    const script = resolve(__dirname, "delete.mjs");
-    const repoName = getArg("--repo") || args[0] || "";
-    execSync(`node ${script} ${repoName}`, { stdio: "inherit" });
+  case "delete":
+    orExit(() => deleteHeatmap(getArg("--repo") || args[0]));
     break;
-  }
-  case "generate-svg": {
-    const svgScript = resolve(root, "scripts/generate-svg.mjs");
-    execSync(`node ${svgScript}`, { stdio: "inherit", cwd: process.cwd() });
+  case "generate-svg":
+    orExit(() => generateSvg());
     break;
-  }
   case "deploy": {
     try {
       execSync("vercel --version", { stdio: "ignore" });

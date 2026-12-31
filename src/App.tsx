@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityCalendar } from "react-activity-calendar";
 import { Tooltip as ReactTooltip } from "react-tooltip";
 import "react-tooltip/dist/react-tooltip.css";
-import { THEMES, type Activity } from "./lib/constants";
-import { formatUSD, formatTokens, calcWeekdayStats } from "./lib/utils";
+import { DAY_NAMES, THEMES, dayName, formatUSD, inRange, summarize, type Activity } from "./lib/heatmap.mjs";
 
 interface StatsConfig {
   dailyAvg: boolean;
@@ -147,8 +146,7 @@ function shortModel(name: string) {
     .replace(/-preview$/, "");
 }
 
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const DAY_SHORT = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const formatTokens = (n: number) => n.toLocaleString("en-US");
 
 export default function App() {
   const [data, setData] = useState<Activity[]>([]);
@@ -186,7 +184,7 @@ export default function App() {
       <div className="container">
         <p className="error">{error}</p>
         <p>
-          Run <code>npm run generate</code> to create data.json
+          Run <code>npm run update</code> to create data.json
         </p>
       </div>
     );
@@ -200,28 +198,13 @@ export default function App() {
     );
   }
 
-  const filtered = data.filter((d) => {
-    if (startDate && d.date < startDate) return false;
-    if (endDate && d.date > endDate) return false;
-    return true;
-  });
-
-  const activeDaysData = filtered.filter((d) => d.count > 0);
-  const totalCost = filtered.reduce((s, d) => s + d.count, 0);
-  const dailyAvg = activeDaysData.length ? totalCost / activeDaysData.length : 0;
-  const weeks = Math.max(1, Math.ceil(filtered.length / 7));
-  const weeklyAvg = totalCost / weeks;
-  const peak = activeDaysData.reduce((max, d) => (d.count > max.count ? d : max), activeDaysData[0]);
-  const firstYear = filtered[0]?.date.slice(0, 4);
-  const lastYear = filtered[filtered.length - 1]?.date.slice(0, 4);
-  const yearLabel = firstYear === lastYear ? firstYear : `${firstYear}~${lastYear}`;
+  const filtered = inRange(data, startDate, endDate);
+  const stats = summarize(filtered);
+  const { weekdayAvgs, maxWeekdayAvg } = stats;
 
   // Resolve theme colors
   const effectiveTheme = options.theme || options.colorScheme;
   const themeColors = THEMES[effectiveTheme] || THEMES[options.colorScheme];
-
-  // Weekday averages
-  const { weekdayAvgs, maxWeekdayAvg } = calcWeekdayStats(filtered);
 
   const hasStats = options.stats.dailyAvg || options.stats.weeklyAvg || options.stats.peak || options.stats.activeDays;
 
@@ -243,14 +226,14 @@ export default function App() {
         blockMargin={options.blockMargin}
         blockRadius={options.blockRadius}
         fontSize={options.fontSize}
-        hideColorLegend={options.hideColorLegend}
-        hideMonthLabels={options.hideMonthLabels}
-        hideTotalCount={options.hideTotalCount}
+        showColorLegend={!options.hideColorLegend}
+        showMonthLabels={!options.hideMonthLabels}
+        showTotalCount={!options.hideTotalCount}
         showWeekdayLabels={options.showWeekdayLabels}
         weekStart={options.weekStart}
         colorScheme={options.colorScheme}
         labels={{
-          totalCount: `\uD83D\uDCB0 Total: ${formatUSD(totalCost)} across ${filtered.length} days (${yearLabel})`,
+          totalCount: `\uD83D\uDCB0 Total: ${formatUSD(stats.total)} across ${filtered.length} days (${stats.years})`,
         }}
         theme={{
           light: themeColors,
@@ -260,7 +243,7 @@ export default function App() {
           const a = activity as Activity;
           if (a.count === 0) return block;
           const lines = [
-            `<strong>${a.date} (${DAY_SHORT[new Date(a.date).getDay()]})</strong>`,
+            `<strong>${a.date} (${dayName(a.date).toUpperCase()})</strong>`,
             `Cost: ${formatUSD(a.count)}`,
             a.inputTokens != null ? `In: ${formatTokens(a.inputTokens)} / Out: ${formatTokens(a.outputTokens ?? 0)}` : "",
             a.totalTokens ? `Total: ${formatTokens(a.totalTokens)}` : "",
@@ -278,29 +261,29 @@ export default function App() {
       />
       <ReactTooltip id="heatmap-tooltip" />
 
-      {hasStats && activeDaysData.length > 0 && (
+      {hasStats && stats.activeDays > 0 && (
         <div className="stats">
           {options.stats.dailyAvg && (
             <div className="stat-item">
-              <span className="stat-value">{formatUSD(dailyAvg)}</span>
+              <span className="stat-value">{formatUSD(stats.dailyAvg)}</span>
               <span className="stat-label">Daily Avg</span>
             </div>
           )}
           {options.stats.weeklyAvg && (
             <div className="stat-item">
-              <span className="stat-value">{formatUSD(weeklyAvg)}</span>
+              <span className="stat-value">{formatUSD(stats.weeklyAvg)}</span>
               <span className="stat-label">Weekly Avg</span>
             </div>
           )}
-          {options.stats.peak && peak && (
+          {options.stats.peak && (
             <div className="stat-item">
-              <span className="stat-value">{formatUSD(peak.count)}</span>
-              <span className="stat-label">Peak ({peak.date})</span>
+              <span className="stat-value">{formatUSD(stats.peak.count)}</span>
+              <span className="stat-label">Peak ({stats.peak.date})</span>
             </div>
           )}
           {options.stats.activeDays && (
             <div className="stat-item">
-              <span className="stat-value">{activeDaysData.length}</span>
+              <span className="stat-value">{stats.activeDays}</span>
               <span className="stat-label">Active Days</span>
             </div>
           )}
@@ -322,7 +305,7 @@ export default function App() {
                     }}
                   />
                 </div>
-                <span className="weekday-label">{DAY_LABELS[i]}</span>
+                <span className="weekday-label">{DAY_NAMES[i]}</span>
                 <span className="weekday-value">{formatUSD(avg)}</span>
               </div>
             ))}

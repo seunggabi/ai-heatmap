@@ -1,28 +1,27 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { spawn } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { resolve, dirname } from "node:path";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
+import { renderHeatmap } from "./src/lib/heatmap.mjs";
 
 export default defineConfig({
   plugins: [
     react(),
     {
+      // The same address as the Vercel function in api/heatmap.ts.
       name: "svg-api-dev",
-      configureServer() {
-        const script = resolve(__dirname, "scripts/serve-svg.ts");
-        const tsxBin = resolve(__dirname, "node_modules/.bin/tsx");
-        const child = spawn(tsxBin, [script], { stdio: "inherit" });
-        process.on("exit", () => child.kill());
+      configureServer(server) {
+        server.middlewares.use("/api/heatmap", (req, res, next) => {
+          try {
+            const days = JSON.parse(readFileSync(new URL("./public/data.json", import.meta.url), "utf-8"));
+            const { searchParams } = new URL(req.url ?? "/", "http://localhost");
+            res.setHeader("Content-Type", "image/svg+xml");
+            res.end(renderHeatmap(days, Object.fromEntries(searchParams)));
+          } catch (err) {
+            next(err);
+          }
+        });
       },
     },
   ],
   base: "./",
-  server: {
-    proxy: {
-      "/api/heatmap": "http://localhost:3333",
-    },
-  },
 });
