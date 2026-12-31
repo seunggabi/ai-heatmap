@@ -19,7 +19,7 @@ const HEADER_H = 24;
 export const dayName = (date) => DAY_NAMES[new Date(date).getUTCDay()];
 
 export const formatUSD = (n) =>
-  `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `$${Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export const inRange = (days, start, end) =>
   days.filter((d) => (!start || d.date >= start) && (!end || d.date <= end));
@@ -54,7 +54,7 @@ export function summarize(days) {
 }
 
 // Options also come from the address of a public image, so none may add markup or CSS to it.
-const COLOR = /^(#[\da-f]{3,8}|[a-z]+|(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([\w\s.,%/+-]*\))$/i;
+const COLOR = /^(#[\da-f]{3,8}|[a-z]+|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([\w\s.,%/+-]*\))$/i;
 const escape = (text) =>
   String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -68,7 +68,10 @@ export function renderHeatmap(days, options = {}) {
     const value = option(key);
     return value == null || value === "" || Number.isNaN(Number(value)) ? fallback : Number(value);
   };
-  const color = (key, fallback) => (COLOR.test(option(key) ?? "") ? option(key) : fallback);
+  const color = (key, fallback) => {
+    const value = String(option(key) ?? "").trim();
+    return COLOR.test(value) ? value : fallback;
+  };
   const enabled = (key) => option(key) !== false && option(key) !== "false";
 
   const data = inRange(days, option("start"), option("end"));
@@ -181,7 +184,7 @@ ${showStats ? `
 <line x1="${PAD}" y1="${statsY - 6}" x2="${svgW - PAD}" y2="${statsY - 6}" stroke="${scheme === "dark" ? "#30363d" : "#d0d7de"}" stroke-width="1"/>
 <text x="${PAD}" y="${statsY + 12}" class="stat">Daily avg: <tspan class="stat-val">${formatUSD(stats.dailyAvg)}</tspan></text>
 <text x="${PAD + 200}" y="${statsY + 12}" class="stat">Weekly avg: <tspan class="stat-val">${formatUSD(stats.weeklyAvg)}</tspan></text>
-<text x="${PAD}" y="${statsY + 30}" class="stat">Peak: <tspan class="stat-val">${formatUSD(stats.peak.count)}</tspan> (${stats.peak.date})</text>
+<text x="${PAD}" y="${statsY + 30}" class="stat">Peak: <tspan class="stat-val">${formatUSD(stats.peak.count)}</tspan> (${escape(stats.peak.date)})</text>
 <text x="${PAD + 200}" y="${statsY + 30}" class="stat">Active: <tspan class="stat-val">${stats.activeDays}</tspan> / ${data.length} days</text>
 ` : ""}
 ${showWeekday ? `

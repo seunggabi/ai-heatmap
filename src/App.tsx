@@ -184,7 +184,7 @@ export default function App() {
       <div className="container">
         <p className="error">{error}</p>
         <p>
-          Run <code>npm run generate</code> to create data.json
+          Run <code>npm run update</code> to create data.json
         </p>
       </div>
     );

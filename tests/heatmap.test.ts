@@ -168,9 +168,10 @@ describe("options", () => {
   });
 
   it("takes only colors as colors", () => {
-    for (const value of ["#abc", "tomato", "rgb(1 2 3 / 50%)", "hsl(120, 50%, 50%)"]) {
+    for (const value of ["#abc", "tomato", "rgb(1 2 3 / 50%)", "hsl(120, 50%, 50%)", "color(display-p3 1 0 0)"]) {
       expect(renderHeatmap(days, { bg: value, textColor: value }).split(value)).toHaveLength(4);
     }
+    expect(renderHeatmap(days, { bg: "red " })).toBe(renderHeatmap(days, { bg: "red" }));
     for (const value of ["red}@import url(//evil.example)", "url(//evil.example)", "red;x:y", "red\n}"]) {
       expect(renderHeatmap(days, { bg: value, textColor: value })).toBe(renderHeatmap(days));
     }
@@ -178,7 +179,7 @@ describe("options", () => {
 
   it("does not let an option or a model name add markup", () => {
     const attack = '"/><script>alert(1)</script>';
-    const data = [makeActivity("2026-01-05", 1, 1, { modelBreakdowns: [{ model: attack, cost: 1 }] })];
+    const data = [makeActivity(`2026-01-05${attack}`, 1, 1, { modelBreakdowns: [{ model: attack, cost: attack as never }] })];
     const svg = renderHeatmap(data, { bg: attack, textColor: `</style>${attack}`, colorScheme: attack, theme: attack, blockSize: attack });
     expect(svg).not.toContain("<script");
     expect(svg.match(/<\/style>/g)).toHaveLength(1);
