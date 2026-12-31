@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -126,13 +126,10 @@ readmeLines.push(
   "npx --yes clear-npx-cache && npx --yes ai-heatmap@latest update",
   "```",
   "",
-  "### Cron (daily update)",
+  "### Update after every Claude Code session",
   "",
   "```bash",
-  "CLAUDE_CODE_OAUTH_TOKEN=sk-ant-xxx",
-  "GH_TOKEN=ghp_xxx",
-  "",
-  "0 0 * * * npx --yes clear-npx-cache && npx --yes ai-heatmap@latest update",
+  "npx --yes ai-heatmap@latest hook install",
   "```",
   "",
   `## [Dynamic SVG (by Vercel)](https://${repoName}.vercel.app/)`,
@@ -187,10 +184,9 @@ try {
 // Generate and push data
 console.log("\nGenerating and pushing heatmap data...");
 try {
-  const genScript = resolve(templateRoot, "scripts/generate.mjs");
-  const pushScript = resolve(__dirname, "push.mjs");
-  execSync(`node ${genScript}`, { stdio: "inherit" });
-  execSync(`node ${pushScript} --repo ${repoName}`, { stdio: "inherit" });
+  execFileSync(process.execPath, [resolve(__dirname, "cli.mjs"), "update", "--repo", repoName], {
+    stdio: "inherit",
+  });
 } catch {
   console.log("Data generation/push skipped. Run 'npx ai-heatmap update' later.");
 }
