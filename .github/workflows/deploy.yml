@@ -32,9 +32,17 @@ jobs:
 
       - run: npm install
 
-      - name: Generate static SVG from data.json
-        # A fixed commit, so that a later change there cannot run in every heatmap repo.
-        run: npx --yes --allow-git=root github:seunggabi/ai-heatmap#d2e7bb3954d2b93d3c94464d8a659778bf413dee generate-svg
+      # A fixed commit, so that a later change there cannot run in every heatmap repo.
+      # Not with npx: the npm of Node.js 20 cannot run a GitHub package at a commit.
+      - uses: actions/checkout@v4
+        with:
+          repository: seunggabi/ai-heatmap
+          ref: d2e7bb3954d2b93d3c94464d8a659778bf413dee
+          path: .ai-heatmap
+          persist-credentials: false
+
+      - name: Generate the SVG images from data.json
+        run: node .ai-heatmap/bin/cli.mjs generate-svg
 
       - name: Commit heatmap.svg if changed
         env:
