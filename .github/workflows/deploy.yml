@@ -10,9 +10,7 @@ on:
       - "index.html"
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: pages
@@ -21,8 +19,12 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to commit heatmap.svg
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false # only the commit step gets the token
 
       - uses: actions/setup-node@v4
         with:
@@ -31,9 +33,14 @@ jobs:
       - run: npm install
 
       - name: Generate static SVG from data.json
-        run: npx --yes --allow-git=root github:seunggabi/ai-heatmap generate-svg
+        # A fixed commit, so that a later change there cannot run in every heatmap repo.
+        run: npx --yes --allow-git=root github:seunggabi/ai-heatmap#d2e7bb3954d2b93d3c94464d8a659778bf413dee generate-svg
 
       - name: Commit heatmap.svg if changed
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ github.token }}@github.com/.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -58,6 +65,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
