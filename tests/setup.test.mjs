@@ -119,6 +119,15 @@ describe("hook install", () => {
     expect(json("codex", "hooks.json")).toEqual({});
   });
 
+  it("removes nothing when one of the settings files is broken", () => {
+    mkdirSync(join(dir, "claude"));
+    mkdirSync(join(dir, "codex"));
+    run();
+    writeFileSync(join(dir, "codex", "hooks.json"), "{ broken");
+    expect(() => uninstall({ log: () => {} })).toThrow(/not valid JSON/);
+    expect(findHook(json("claude", "settings.json"))).toBeDefined();
+  });
+
   it("only touches the agents that are there", () => {
     mkdirSync(join(dir, "codex"));
     run();

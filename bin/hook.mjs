@@ -93,7 +93,7 @@ export function stableNode(path = process.env.PATH ?? "", execPath = process.exe
       if (realpathSync(candidate) === realpathSync(execPath)) return candidate;
     } catch {}
   }
-  return execPath;
+  return /fnm_multishells/.test(execPath) ? realpathSync(execPath) : execPath;
 }
 
 /**
@@ -187,8 +187,9 @@ export function install({ repo: repoArg, name, log = console.log, gh = github, s
 }
 
 export function uninstall({ log = console.log } = {}) {
-  const results = [settingsPath(), codexHooksPath()]
-    .filter((path) => existsSync(path))
+  const files = [settingsPath(), codexHooksPath()].filter((path) => existsSync(path));
+  for (const path of files) editSettings((settings) => settings, path); // stop before any change if one is broken
+  const results = files
     .map((path) => ({ path, ...editSettings(withoutHook, path) }))
     .filter(({ changed }) => changed);
   rmSync(join(homeDir(), "app"), { recursive: true, force: true });

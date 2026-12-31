@@ -14,10 +14,10 @@ try {
   const repo = github.resolveRepo(process.argv[2]);
   const repoName = repo.split("/")[1];
   const dir = resolve(process.cwd(), repoName);
-  if (existsSync(dir)) throw new Error(`${dir} already exists`);
   if (!github.isMissingOrEmpty(repo)) {
     throw new Error(`${repo} already exists. To connect this computer to it, run:\n\n  ${github.NPX} hook install --repo ${repo}`);
   }
+  if (existsSync(dir)) throw new Error(`${dir} already exists`);
   createRepo(repo, { dir });
   github.ensurePages(repo);
   upload({ repo, name: readConfig().name, log: console.log });
