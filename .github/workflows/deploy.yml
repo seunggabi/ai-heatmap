@@ -39,8 +39,15 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           if [ -f public/heatmap.svg ]; then
             git add public/heatmap.svg
-            git diff --staged --quiet || (git commit -m "chore: update heatmap.svg [skip ci]" && git push)
+            git diff --staged --quiet || git commit -m "chore: update heatmap.svg [skip ci]"
           fi
+          # Another computer can upload while this runs. Put the commit on top of it, and
+          # deploy the page even if that does not work: that upload starts its own run.
+          for attempt in 1 2 3; do
+            git push && exit 0
+            git pull --rebase || { git rebase --abort || true; break; }
+          done
+          echo "::warning::heatmap.svg was not committed, the next upload does it"
 
       - run: npm run build
 
