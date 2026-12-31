@@ -10,22 +10,26 @@ const isoDay = (ago) => {
 };
 const usage = (ago, cost, tokens = Math.round(cost * 1000)) => ({ date: isoDay(ago), totalCost: cost, totalTokens: tokens });
 
-// GitHub's contents API in memory: a write needs the sha of the current version.
+// GitHub in memory: a commit needs the newest commit as its parent.
 function fakeGithub() {
   const files = new Map();
   const blobs = new Map();
   const shaOf = (text) => createHash("sha1").update(text).digest("hex");
   return {
     files,
-    puts: [],
+    commits: [],
+    readHead() {
+      return { branch: "main", oid: this.commits.length };
+    },
     listPublic: () => new Map([...files].map(([name, text]) => [name, shaOf(text)])),
     readBlob: (_, sha) => blobs.get(sha),
-    putPublic(_, name, text, sha) {
-      const current = files.get(name);
-      if ((current && shaOf(current)) !== sha) throw new ConflictError("HTTP 409");
-      files.set(name, text);
-      blobs.set(shaOf(text), text);
-      this.puts.push(name);
+    commitPublic(_, { oid }, changes) {
+      if (oid !== this.commits.length) throw new ConflictError("Expected branch to point to");
+      for (const [name, text] of Object.entries(changes)) {
+        files.set(name, text);
+        blobs.set(shaOf(text), text);
+      }
+      this.commits.push(Object.keys(changes));
     },
     cost(name, ago) {
       return JSON.parse(files.get(name)).find((d) => d.date === isoDay(ago))?.count;
@@ -56,23 +60,27 @@ describe("upload", () => {
     expect(gh.cost("data.json", 40)).toBe(9);
   });
 
+  it("writes both files in one commit", () => {
+    send("a", [usage(1, 2)]);
+    expect(gh.commits).toEqual([["data-a.json", "data.json"]]);
+  });
+
   it("makes no commit when nothing changed", () => {
     send("a", [usage(1, 2)]);
-    gh.puts.length = 0;
     send("a", [usage(1, 2)]);
-    expect(gh.puts).toEqual([]);
+    expect(gh.commits).toHaveLength(1);
   });
 
   it("redoes the merge when another computer uploads in between", () => {
     send("a", [usage(1, 2)]);
     let raced = false;
-    const original = gh.putPublic;
-    gh.putPublic = function (repo, name, text, sha) {
-      if (name === "data.json" && !raced) {
+    const original = gh.commitPublic;
+    gh.commitPublic = function (...args) {
+      if (!raced) {
         raced = true;
         send("b", [usage(1, 3)]);
       }
-      return original.call(this, repo, name, text, sha);
+      return original.apply(this, args);
     };
     send("a", [usage(1, 2), usage(0, 4)]);
     expect(gh.cost("data.json", 1)).toBe(5);

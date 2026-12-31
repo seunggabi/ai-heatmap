@@ -43,7 +43,7 @@ function gh(args, input) {
       throw new Error(missingGhMessage());
     }
     const detail = (err.stderr || err.message).trim();
-    const Type = /HTTP 409|HTTP 422.*sha|sha.*HTTP 422/is.test(detail) ? ConflictError : Error;
+    const Type = /HTTP 409|HTTP 422.*sha|sha.*HTTP 422|expected branch to point to/is.test(detail) ? ConflictError : Error;
     const error = new Type(`gh ${args.slice(0, 2).join(" ")} failed: ${detail}`);
     error.exitCode = err.status;
     throw error;
@@ -182,10 +182,17 @@ export function assertCanPush(repo) {
   }
 }
 
-/** File name -> blob sha for everything in public/, all from one moment. */
-export function listPublic(repo) {
+/** The newest commit of the default branch. */
+export function readHead(repo) {
+  const branch = gh(["api", `repos/${repo}`, "--jq", ".default_branch"]).trim();
+  const oid = gh(["api", `repos/${repo}/git/ref/heads/${branch}`, "--jq", ".object.sha"]).trim();
+  return { branch, oid };
+}
+
+/** File name -> blob sha for everything in public/, as of the commit `ref`. */
+export function listPublic(repo, ref) {
   try {
-    const files = JSON.parse(gh(["api", `repos/${repo}/contents/public`]));
+    const files = JSON.parse(gh(["api", `repos/${repo}/contents/public${ref ? `?ref=${ref}` : ""}`]));
     return new Map(files.filter((f) => f.type === "file").map((f) => [f.name, f.sha]));
   } catch (err) {
     if (/HTTP 404/.test(err.message)) return new Map(); // first upload
@@ -203,10 +210,20 @@ export function findReadme(repo) {
   return files.find((f) => /\.md$/i.test(f.name)) ?? files[0];
 }
 
-export function putPublic(repo, name, text, sha) {
-  putFile(repo, `public/${name}`, text, {
-    sha, message: `Update public/${name} (${new Date().toISOString().slice(0, 10)})`,
-  });
+/** Write several files of public/ as one commit on top of `head`, or fail when the branch has moved on. */
+export function commitPublic(repo, head, files) {
+  const input = {
+    branch: { repositoryNameWithOwner: repo, branchName: head.branch },
+    expectedHeadOid: head.oid,
+    message: { headline: `Update usage (${new Date().toISOString().slice(0, 10)})` },
+    fileChanges: {
+      additions: Object.entries(files).map(([name, text]) => ({
+        path: `public/${name}`, contents: Buffer.from(text).toString("base64"),
+      })),
+    },
+  };
+  const query = "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }";
+  gh(["api", "graphql", "--input", "-", "--silent"], JSON.stringify({ query, variables: { input } }));
 }
 
 export function putFile(repo, path, text, { sha, message }) {

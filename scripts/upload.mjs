@@ -40,47 +40,39 @@ export function upload({
     return days;
   };
 
-  const { machine, mine } = retryOnConflict(() => {
-    const files = gh.listPublic(repo);
+  // One commit for both files: hosts such as Vercel deploy every commit and limit deploys per day.
+  return retryOnConflict(() => {
+    const head = gh.readHead(repo);
+    const files = gh.listPublic(repo, head.oid);
     const machine = pickName({ explicit: name, files: [...files.keys()] });
-    const file = machineFile(machine);
-    const sha = files.get(file);
+    const own = machineFile(machine);
+    const others = [...files]
+      .filter(([file]) => isMachineFile(file) && file !== own)
+      .map(([file, sha]) => [file, readDays(file, sha)]);
 
-    if (!sha) {
-      for (const [other, otherSha] of files) {
-        if (isMachineFile(other) && sharedDays(readDays(other, otherSha), fresh) > 0) {
-          throw new Error(
-            `public/${other} already holds this computer's usage, so a new ${file} would count it twice. ` +
-              `Run again with --name ${other.slice("data-".length, -".json".length)}`,
-          );
-        }
+    if (!files.has(own)) {
+      const same = others.find(([, days]) => sharedDays(days, fresh) > 0)?.[0];
+      if (same) {
+        throw new Error(
+          `public/${same} already holds this computer's usage, so a new ${own} would count it twice. ` +
+            `Run again with --name ${same.slice("data-".length, -".json".length)}`,
+        );
       }
     }
 
-    const previous = sha ? readDays(file, sha) : [];
+    const previous = files.has(own) ? readDays(own, files.get(own)) : [];
     const mine = keepHighest(previous, fresh);
-    if (toText(previous) === toText(mine)) {
-      log(`public/${file} is already up to date`);
+    const merged = mergeMachines([mine, ...others.map(([, days]) => days)]);
+    const changes = {};
+    if (toText(previous) !== toText(mine)) changes[own] = toText(mine);
+    if (!files.has(MERGED) || toText(readDays(MERGED, files.get(MERGED))) !== toText(merged)) changes[MERGED] = toText(merged);
+
+    if (Object.keys(changes).length) {
+      gh.commitPublic(repo, head, changes);
+      log(`Pushed ${Object.keys(changes).join(" and ")} to ${repo} (${others.length + 1} computer(s))`);
     } else {
-      gh.putPublic(repo, file, toText(mine), sha);
-      log(`Pushed public/${file} to ${repo}`);
+      log(`${repo} is already up to date`);
     }
-    return { machine, mine };
+    return { machine };
   }, wait);
-
-  retryOnConflict(() => {
-    const files = gh.listPublic(repo);
-    const own = machineFile(machine);
-    const others = [...files].filter(([file]) => isMachineFile(file) && file !== own);
-    const merged = mergeMachines([mine, ...others.map(([file, sha]) => readDays(file, sha))]);
-    const sha = files.get(MERGED);
-    if (sha && toText(readDays(MERGED, sha)) === toText(merged)) {
-      log(`public/${MERGED} is already up to date`);
-      return;
-    }
-    gh.putPublic(repo, MERGED, toText(merged), sha);
-    log(`Pushed public/${MERGED} to ${repo} (${others.length + 1} computer(s))`);
-  }, wait);
-
-  return { machine };
 }
