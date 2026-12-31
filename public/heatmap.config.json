@@ -8,6 +8,7 @@
   "textColor": "",
   "start": "",
   "end": "",
+  "days": "",
   "stats": true,
   "weekday": true
 }

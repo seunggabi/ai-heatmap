@@ -21,6 +21,7 @@ interface HeatmapConfig {
   textColor?: string;
   start?: string;
   end?: string;
+  days?: number | string;
   stats?: boolean | StatsConfig;
   weekday?: boolean;
 }
@@ -152,11 +153,12 @@ export default function App() {
   const [data, setData] = useState<Activity[]>([]);
   const [options, setOptions] = useState(() => parseOptions());
   const [error, setError] = useState<string | null>(null);
-  const [configDates, setConfigDates] = useState<{ start?: string; end?: string }>({});
+  const [configDates, setConfigDates] = useState<Pick<HeatmapConfig, "start" | "end" | "days">>({});
 
   const params = new URLSearchParams(window.location.search);
   const startDate = params.get("start") || configDates.start || null;
   const endDate = params.get("end") || configDates.end || null;
+  const lastDays = params.get("days") || configDates.days || null;
 
   useEffect(() => {
     fetch("./data.json")
@@ -172,8 +174,8 @@ export default function App() {
       .then((config: HeatmapConfig | null) => {
         if (!config) return;
         setOptions(parseOptions(config));
-        if (config.start || config.end) {
-          setConfigDates({ start: config.start, end: config.end });
+        if (config.start || config.end || config.days) {
+          setConfigDates({ start: config.start, end: config.end, days: config.days });
         }
       })
       .catch(() => {});
@@ -198,7 +200,7 @@ export default function App() {
     );
   }
 
-  const filtered = inRange(data, startDate, endDate);
+  const filtered = inRange(data, startDate, endDate, lastDays);
   const stats = summarize(filtered);
   const { weekdayAvgs, maxWeekdayAvg } = stats;
 
@@ -336,6 +338,7 @@ export default function App() {
             <tr><td>weekday</td><td>true</td><td>Show weekday average chart</td></tr>
             <tr><td>start</td><td>-</td><td>Start date (YYYY-MM-DD)</td></tr>
             <tr><td>end</td><td>-</td><td>End date (YYYY-MM-DD)</td></tr>
+            <tr><td>days</td><td>-</td><td>Only the last N days (365 = last year)</td></tr>
           </tbody>
         </table>
       </details>

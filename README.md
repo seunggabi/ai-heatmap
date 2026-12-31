@@ -72,6 +72,9 @@ open "https://${USER}-ai-heatmap.vercel.app/api/heatmap?colorScheme=dark"
 <!-- Heatmap only (clean embed) -->
 ![](https://{user}-ai-heatmap.vercel.app/api/heatmap?stats=false&weekday=false)
 
+<!-- Last year, moves along by itself -->
+![](https://{user}-ai-heatmap.vercel.app/api/heatmap?days=365)
+
 <!-- Custom date range -->
 ![](https://{user}-ai-heatmap.vercel.app/api/heatmap?start=2026-01-01&end=2026-02-18)
 ```
@@ -101,6 +104,7 @@ The SVG is generated on each request from `public/data.json`, so you can control
 | `textColor` | auto | Text color. Auto: `#24292f` (light) / `#c9d1d9` (dark) |
 | `start` | - | Filter start date (`YYYY-MM-DD`) |
 | `end` | - | Filter end date (`YYYY-MM-DD`) |
+| `days` | - | Only the last N days, counted back from the newest day shown (`365` = last year) |
 | `stats` | `true` | Show stats section (daily avg, weekly avg, peak, active days) |
 | `weekday` | `true` | Show average-by-weekday bar chart |
 
@@ -118,6 +122,9 @@ The SVG is generated on each request from `public/data.json`, so you can control
 
 # Custom block size
 /api/heatmap?blockSize=12&blockMargin=3&blockRadius=2
+
+# Last year, moves along by itself
+/api/heatmap?days=365
 
 # Date range filter
 /api/heatmap?start=2026-01-01&end=2026-02-18
@@ -157,6 +164,7 @@ https://{user}.github.io/{user}-ai-heatmap/?colorScheme=dark&blockSize=14
 | `weekStart` | `0` | First day of week (0 = Sunday, 1 = Monday) |
 | `start` | - | Filter start date (`YYYY-MM-DD`) |
 | `end` | - | Filter end date (`YYYY-MM-DD`) |
+| `days` | - | Only the last N days, counted back from the newest day shown (`365` = last year) |
 
 ### Available Themes (SVG API)
 
@@ -187,6 +195,7 @@ Customize the static SVG output by editing `heatmap.config.json` in the project 
   "textColor": "",
   "start": "",
   "end": "",
+  "days": "",
   "stats": true,
   "weekday": true
 }
