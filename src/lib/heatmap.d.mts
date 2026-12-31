@@ -24,6 +24,6 @@ export const THEMES: Record<string, string[]>;
 export const DAY_NAMES: string[];
 export function dayName(date: string): string;
 export function formatUSD(n: number): string;
-export function inRange(days: Activity[], start?: string | null, end?: string | null): Activity[];
+export function inRange(days: Activity[], start?: string | null, end?: string | null, last?: string | number | null): Activity[];
 export function summarize(days: Activity[]): Summary;
 export function renderHeatmap(days: Activity[], options?: Record<string, unknown>): string;

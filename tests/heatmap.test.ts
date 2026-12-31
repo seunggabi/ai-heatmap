@@ -162,6 +162,20 @@ describe("options", () => {
     expect(renderHeatmap(days, query)).not.toContain("2026-01-05");
   });
 
+  it("keeps the last days, counted back from the end of the range", () => {
+    const shown = (options: Record<string, unknown>) =>
+      [...renderHeatmap(days, options).matchAll(/<title>([\d-]+)/g)].map((m) => m[1]);
+    const all = days.map((d) => d.date);
+    expect(shown({ days: "2" })).toEqual(["2026-01-07", "2026-01-08"]);
+    expect(shown({ days: 2, end: "2026-01-07" })).toEqual(["2026-01-06", "2026-01-07"]);
+    for (const value of ["", "x", "0", "-1", "365"]) expect(shown({ days: value })).toEqual(all);
+  });
+
+  it("leaves room for the total next to the legend when there are few days", () => {
+    const x = (label: string) => Number(renderHeatmap(days).match(new RegExp(`x="(\\d+)"[^>]*>${label}`))![1]);
+    expect(x("Less") - x(".{0,4}Total")).toBeGreaterThan(260);
+  });
+
   it("uses the default for an empty, invalid or unknown value", () => {
     const plain = renderHeatmap(days);
     expect(renderHeatmap(days, { blockSize: "", blockMargin: "x", theme: "constructor", bg: "" })).toBe(plain);

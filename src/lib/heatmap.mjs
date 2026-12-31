@@ -21,8 +21,9 @@ export const dayName = (date) => DAY_NAMES[new Date(date).getUTCDay()];
 export const formatUSD = (n) =>
   `$${Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export const inRange = (days, start, end) =>
-  days.filter((d) => (!start || d.date >= start) && (!end || d.date <= end));
+/** `last` keeps only the newest days. The data has one entry per day, also for days without usage. */
+export const inRange = (days, start, end, last) =>
+  days.filter((d) => (!start || d.date >= start) && (!end || d.date <= end)).slice(last > 0 ? -last : 0);
 
 function groupByWeeks(days) {
   const weeks = [];
@@ -74,7 +75,7 @@ export function renderHeatmap(days, options = {}) {
   };
   const enabled = (key) => option(key) !== false && option(key) !== "false";
 
-  const data = inRange(days, option("start"), option("end"));
+  const data = inRange(days, option("start"), option("end"), option("days"));
   const BLOCK = number("blockSize", 16);
   const GAP = number("blockMargin", 4);
   const RADIUS = number("blockRadius", 3);
@@ -93,7 +94,8 @@ export function renderHeatmap(days, options = {}) {
   const weeks = groupByWeeks(data);
 
   const cols = weeks.length;
-  const svgW = PAD * 2 + LABEL_W + cols * (BLOCK + GAP) + GAP;
+  // A few weeks are narrower than the line below them, with the total and the legend.
+  const svgW = Math.max(PAD * 2 + LABEL_W + cols * (BLOCK + GAP) + GAP, 400 + 5 * (BLOCK + GAP));
   const svgH = PAD * 2 + HEADER_H + 7 * (BLOCK + GAP) + GAP + 36;
 
   // Month labels
