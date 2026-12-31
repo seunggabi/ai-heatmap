@@ -10,6 +10,20 @@
 GitHub-style heatmap for your AI usage costs.
 Powered by [ccusage](https://github.com/ryoppippi/ccusage) + [react-activity-calendar](https://github.com/grubersjoe/react-activity-calendar).
 
+## One-line setup
+
+Run this once on every computer you use Claude Code on, on macOS, Windows or Linux:
+
+```bash
+npx --yes github:seunggabi/ai-heatmap hook install
+```
+
+Your usage is uploaded right away, and again each time a Claude Code session ends. All your computers add up in one heatmap.
+
+It needs [Node.js](https://nodejs.org) 20 or later and [Git](https://git-scm.com). If you are not logged in to GitHub, it starts the login. If the GitHub CLI is missing, it shows the command that installs it.
+
+**First time?** Create your heatmap repo before that, on one computer: `npx --yes github:seunggabi/ai-heatmap init`
+
 ## Quick Start
 
 ```bash
@@ -186,7 +200,7 @@ npx ai-heatmap update
 Run this once on each computer:
 
 ```bash
-npx --yes ai-heatmap@latest hook install
+npx --yes github:seunggabi/ai-heatmap hook install
 ```
 
 It uploads once to check that everything works, then adds a [`SessionEnd` hook](https://code.claude.com/docs/en/hooks#sessionend) to `~/.claude/settings.json`. From then on the heatmap updates by itself when a session ends, so the computer does not have to stay on for a scheduled job.
@@ -195,11 +209,12 @@ It uploads once to check that everything works, then adds a [`SessionEnd` hook](
 - **Few commits**: sessions that end close together become one upload, at most one every 10 minutes.
 - **Catches up**: if an upload fails or the computer is turned off, the next session end uploads the missed days too.
 - **Your settings**: other hooks stay as they are, and the previous file is backed up next to `settings.json`.
-- **No tokens on disk**: uploads use your `gh auth login`.
+- **No tokens in files**: uploads use your GitHub CLI login. With several accounts, that is the active one.
+- **PowerShell**: if it says that running scripts is disabled, type `npx.cmd` instead of `npx`.
 
 ```bash
-npx ai-heatmap hook status      # last upload, last error
-npx ai-heatmap hook uninstall
+npx --yes github:seunggabi/ai-heatmap hook status      # last upload, last error
+npx --yes github:seunggabi/ai-heatmap hook uninstall
 ```
 
 The hook runs a copy in `~/.ai-heatmap`, so run `hook install` again to move it to a new version. To change the timing, edit `settleSeconds` (20) or `intervalMinutes` (10) in `~/.ai-heatmap/config.json`.
