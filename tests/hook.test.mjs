@@ -21,7 +21,17 @@ let dir;
 beforeEach(() => {
   dir = mkdtempSync(join(os.tmpdir(), "ai heatmap ")); // a space, as in many Windows user names
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+// The worker runs in `home` and may still be exiting after it lets go of the lock. Windows cannot remove the
+// current folder of a running process, and rmSync gave up on that folder in CI despite maxRetries.
+afterEach(() => waitFor(() => {
+  try {
+    rmSync(dir, { recursive: true, force: true });
+    return true;
+  } catch (err) {
+    if (!["EBUSY", "EPERM", "ENOTEMPTY"].includes(err.code)) throw err;
+    return false;
+  }
+}), 20_000);
 
 const waitFor = async (check, ms = 15_000) => {
   const end = Date.now() + ms;
