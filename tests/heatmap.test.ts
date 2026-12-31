@@ -167,6 +167,15 @@ describe("options", () => {
     expect(renderHeatmap(days, { blockSize: "", blockMargin: "x", theme: "constructor", bg: "" })).toBe(plain);
   });
 
+  it("takes only colors as colors", () => {
+    for (const value of ["#abc", "tomato", "rgb(1 2 3 / 50%)", "hsl(120, 50%, 50%)"]) {
+      expect(renderHeatmap(days, { bg: value, textColor: value }).split(value)).toHaveLength(4);
+    }
+    for (const value of ["red}@import url(//evil.example)", "url(//evil.example)", "red;x:y", "red\n}"]) {
+      expect(renderHeatmap(days, { bg: value, textColor: value })).toBe(renderHeatmap(days));
+    }
+  });
+
   it("does not let an option or a model name add markup", () => {
     const attack = '"/><script>alert(1)</script>';
     const data = [makeActivity("2026-01-05", 1, 1, { modelBreakdowns: [{ model: attack, cost: 1 }] })];

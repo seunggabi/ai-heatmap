@@ -53,7 +53,8 @@ export function summarize(days) {
   };
 }
 
-// Options also come from the address of a public image, so none may add markup to it.
+// Options also come from the address of a public image, so none may add markup or CSS to it.
+const COLOR = /^(#[\da-f]{3,8}|[a-z]+|(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([\w\s.,%/+-]*\))$/i;
 const escape = (text) =>
   String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -67,6 +68,7 @@ export function renderHeatmap(days, options = {}) {
     const value = option(key);
     return value == null || value === "" || Number.isNaN(Number(value)) ? fallback : Number(value);
   };
+  const color = (key, fallback) => (COLOR.test(option(key) ?? "") ? option(key) : fallback);
   const enabled = (key) => option(key) !== false && option(key) !== "false";
 
   const data = inRange(days, option("start"), option("end"));
@@ -77,8 +79,8 @@ export function renderHeatmap(days, options = {}) {
   const scheme = option("colorScheme") || "light";
   const theme = option("theme") || scheme;
   const colors = Object.hasOwn(THEMES, theme) ? THEMES[theme] : THEMES.light;
-  const bgColor = escape(option("bg") || (scheme === "dark" ? "#0d1117" : "transparent"));
-  const txtColor = escape(option("textColor") || (scheme === "dark" ? "#c9d1d9" : "#24292f"));
+  const bgColor = color("bg", scheme === "dark" ? "#0d1117" : "transparent");
+  const txtColor = color("textColor", scheme === "dark" ? "#c9d1d9" : "#24292f");
   const subColor = scheme === "dark" ? "#8b949e" : "#666";
 
   const showStats = enabled("stats");
