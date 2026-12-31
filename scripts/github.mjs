@@ -140,6 +140,11 @@ export function ensurePages(repo, { log = console.log, api = gh } = {}) {
     } catch (err) {
       if (!/HTTP 404/.test(err.message)) throw err;
     }
+    // The page of a private repo is still public, so that is the owner's decision.
+    if (api(["api", `repos/${repo}`, "--jq", ".private"]).trim() !== "false") {
+      log(`${repo} is private, so its public page stays off. To turn it on: https://github.com/${repo}/settings/pages`);
+      return { enabled: false };
+    }
     api(["api", `repos/${repo}/pages`, "-X", "POST", "-f", "build_type=workflow", "--silent"]);
     return { url: url(), enabled: true };
   } catch (err) {

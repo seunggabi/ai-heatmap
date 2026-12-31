@@ -173,6 +173,7 @@ describe("ensurePages", () => {
   it("turns the page on only when it is off", () => {
     let on = false;
     const api = vi.fn((args) => {
+      if (args.includes(".private")) return "false\n";
       if (args.includes("POST")) on = true;
       else if (!on) throw new Error("HTTP 404");
       return "https://me.github.io/heat/\n";
@@ -180,6 +181,15 @@ describe("ensurePages", () => {
     expect(ensurePages("me/heat", { api })).toEqual({ url: "https://me.github.io/heat/", enabled: true });
     expect(ensurePages("me/heat", { api })).toEqual({ url: "https://me.github.io/heat/", enabled: false });
   });
+});
+
+it("does not publish a page for a private repo", () => {
+  const api = vi.fn((args) => {
+    if (args.includes(".private")) return "true\n";
+    throw new Error("HTTP 404");
+  });
+  expect(ensurePages("me/heat", { api, log: () => {} })).toEqual({ enabled: false });
+  expect(api.mock.calls.flat(2)).not.toContain("POST");
 });
 
 describe("ensureWorkflowScope", () => {
