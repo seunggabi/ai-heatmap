@@ -128,6 +128,10 @@ export function createPublicRepo(repo) {
   }
 }
 
+export function deleteRepo(repo) {
+  gh(["repo", "delete", repo, "--yes"]);
+}
+
 /**
  * Turn GitHub Pages on unless it is, on every install: an earlier attempt can have
  * stopped before this step. `url` is missing when it did not work.

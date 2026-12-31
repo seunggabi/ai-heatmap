@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-// Create the heatmap repo and keep a local copy of it in the current folder.
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -9,9 +7,10 @@ import { createRepo } from "../scripts/create-repo.mjs";
 import * as github from "../scripts/github.mjs";
 import { upload } from "../scripts/upload.mjs";
 
-try {
+/** Create the heatmap repo and keep a local copy of it in the current folder. */
+export function init(repoArg) {
   github.ensureLogin();
-  const repo = github.resolveRepo(process.argv[2]);
+  const repo = github.resolveRepo(repoArg);
   const repoName = repo.split("/")[1];
   const dir = resolve(process.cwd(), repoName);
   if (!github.isMissingOrEmpty(repo)) {
@@ -30,13 +29,11 @@ Done! Your heatmap repo is ready:
 Upload after every Claude Code and Codex session:
   ${github.NPX} hook install --repo ${repo}
 `);
-} catch (err) {
-  console.error(`\nError: ${err.message}`);
-  process.exit(1);
+
+  if (process.stdin.isTTY) askForStar();
 }
 
-if (process.stdin.isTTY) {
-  // Ask to star the repo
+function askForStar() {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   rl.question("⭐ Star https://github.com/seunggabi/ai-heatmap ? (y/n) ", (answer) => {
     rl.close();

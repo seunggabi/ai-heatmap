@@ -1,36 +1,88 @@
-import { THEMES, MONTHS, DAY_NAMES, LAYOUT, type Activity } from "./constants";
-import { formatUSD, groupByWeeks, calcWeekdayStats, calcStats } from "./utils";
+// Everything about drawing the heatmap: options, colors, statistics and the SVG.
+// Plain JavaScript, because it runs unbuilt in `npx ai-heatmap generate-svg`, and also in
+// the Vercel function, the Vite dev server and the web page.
+// Dates are plain days, so weekdays are read in UTC. Local time would shift them by one in America.
 
-export interface HeatmapSVGOptions {
-  colorScheme?: string;
-  theme?: string;
-  blockSize?: number;
-  blockMargin?: number;
-  blockRadius?: number;
-  bg?: string;
-  textColor?: string;
-  stats?: boolean;
-  weekday?: boolean;
+export const THEMES = {
+  light: ["#ebedf0", "#c6e48b", "#7bc96f", "#239a3b", "#196127"],
+  dark: ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"],
+  blue: ["#ebedf0", "#c0ddf9", "#73b3f3", "#3886e1", "#1b4f91"],
+  orange: ["#ebedf0", "#ffdf80", "#ffa742", "#e87d2f", "#ac5219"],
+  pink: ["#ebedf0", "#ffc0cb", "#ff69b4", "#ff1493", "#c71585"],
+};
+export const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const PAD = 16;
+const LABEL_W = 36;
+const HEADER_H = 24;
+
+export const dayName = (date) => DAY_NAMES[new Date(date).getUTCDay()];
+
+export const formatUSD = (n) =>
+  `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export const inRange = (days, start, end) =>
+  days.filter((d) => (!start || d.date >= start) && (!end || d.date <= end));
+
+function groupByWeeks(days) {
+  const weeks = [];
+  for (const d of days) {
+    if (!weeks.length || new Date(d.date).getUTCDay() === 0) weeks.push([]);
+    weeks.at(-1).push(d);
+  }
+  return weeks;
 }
 
-export function buildHeatmapSVG(
-  data: Activity[],
-  options: HeatmapSVGOptions = {},
-): string {
-  const { PAD, LABEL_W, HEADER_H } = LAYOUT;
+/** The numbers shown next to the heatmap. Averages leave out days and weeks without usage. */
+export function summarize(days) {
+  const sum = (list) => list.reduce((s, d) => s + d.count, 0);
+  const average = (list) => (list.length ? list.reduce((s, n) => s + n, 0) / list.length : 0);
+  const active = days.filter((d) => d.count > 0);
+  const weekdayAvgs = DAY_NAMES.map((name) => average(active.filter((d) => dayName(d.date) === name).map((d) => d.count)));
+  const first = days[0]?.date.slice(0, 4);
+  const last = days.at(-1)?.date.slice(0, 4);
+  return {
+    total: sum(days),
+    dailyAvg: average(active.map((d) => d.count)),
+    weeklyAvg: average(groupByWeeks(days).map(sum).filter((t) => t > 0)),
+    peak: active.reduce((max, d) => (d.count > max.count ? d : max), { count: 0, date: "-" }),
+    activeDays: active.length,
+    weekdayAvgs,
+    maxWeekdayAvg: Math.max(...weekdayAvgs),
+    years: first === last ? first : `${first}~${last}`,
+  };
+}
 
-  const BLOCK = options.blockSize ?? 16;
-  const GAP = options.blockMargin ?? 4;
-  const RADIUS = options.blockRadius ?? 3;
+// Options also come from the address of a public image, so none may add markup to it.
+const escape = (text) =>
+  String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-  const scheme = options.colorScheme ?? "light";
-  const colors = THEMES[options.theme ?? scheme] ?? THEMES.light;
-  const bgColor = options.bg || (scheme === "dark" ? "#0d1117" : "transparent");
-  const txtColor = options.textColor || (scheme === "dark" ? "#c9d1d9" : "#24292f");
+/**
+ * The heatmap as an SVG. `options` can be a heatmap.config.json or a URL query as it is:
+ * text is converted, and an empty or invalid value means the default.
+ */
+export function renderHeatmap(days, options = {}) {
+  const option = (key) => (Array.isArray(options[key]) ? options[key][0] : options[key]);
+  const number = (key, fallback) => {
+    const value = option(key);
+    return value == null || value === "" || Number.isNaN(Number(value)) ? fallback : Number(value);
+  };
+  const enabled = (key) => option(key) !== false && option(key) !== "false";
+
+  const data = inRange(days, option("start"), option("end"));
+  const BLOCK = number("blockSize", 16);
+  const GAP = number("blockMargin", 4);
+  const RADIUS = number("blockRadius", 3);
+
+  const scheme = option("colorScheme") || "light";
+  const theme = option("theme") || scheme;
+  const colors = Object.hasOwn(THEMES, theme) ? THEMES[theme] : THEMES.light;
+  const bgColor = escape(option("bg") || (scheme === "dark" ? "#0d1117" : "transparent"));
+  const txtColor = escape(option("textColor") || (scheme === "dark" ? "#c9d1d9" : "#24292f"));
   const subColor = scheme === "dark" ? "#8b949e" : "#666";
 
-  const showStats = options.stats !== false;
-  const showWeekday = options.weekday !== false;
+  const showStats = enabled("stats");
+  const showWeekday = enabled("weekday");
 
   // Group by weeks
   const weeks = groupByWeeks(data);
@@ -40,10 +92,10 @@ export function buildHeatmapSVG(
   const svgH = PAD * 2 + HEADER_H + 7 * (BLOCK + GAP) + GAP + 36;
 
   // Month labels
-  const monthLabels: { x: number; label: string }[] = [];
+  const monthLabels = [];
   let prevMonth = -1;
   for (let w = 0; w < weeks.length; w++) {
-    const month = new Date(weeks[w][0].date).getMonth();
+    const month = new Date(weeks[w][0].date).getUTCMonth();
     if (month !== prevMonth) {
       monthLabels.push({
         x: PAD + LABEL_W + w * (BLOCK + GAP),
@@ -54,10 +106,10 @@ export function buildHeatmapSVG(
   }
 
   // Rects with tooltips
-  const rects: string[] = [];
+  const rects = [];
   for (let w = 0; w < weeks.length; w++) {
     for (const d of weeks[w]) {
-      const dow = new Date(d.date).getDay();
+      const dow = new Date(d.date).getUTCDay();
       const x = PAD + LABEL_W + w * (BLOCK + GAP);
       const y = PAD + HEADER_H + dow * (BLOCK + GAP);
       const color = colors[d.level] ?? colors[0];
@@ -80,7 +132,7 @@ export function buildHeatmapSVG(
       } else {
         lines.push("No data");
       }
-      const title = lines.join("&#10;");
+      const title = lines.map(escape).join("&#10;");
       rects.push(
         `<rect x="${x}" y="${y}" width="${BLOCK}" height="${BLOCK}" rx="${RADIUS}" fill="${color}"><title>${title}</title></rect>`,
       );
@@ -98,13 +150,8 @@ export function buildHeatmapSVG(
     .join("\n");
 
   // Stats
-  const stats = calcStats(data, weeks);
-  const { weekdayAvgs, maxWeekdayAvg } = calcWeekdayStats(data);
-
-  // Year label
-  const firstYear = data[0]?.date.slice(0, 4);
-  const lastYear = data[data.length - 1]?.date.slice(0, 4);
-  const yearLabel = firstYear === lastYear ? firstYear : `${firstYear}~${lastYear}`;
+  const stats = summarize(data);
+  const { weekdayAvgs, maxWeekdayAvg } = stats;
 
   // Extra height
   const STATS_H = showStats ? 50 : 0;
@@ -127,7 +174,7 @@ ${rects.join("\n")}
 <text x="${legendX}" y="${legendY + BLOCK - 1}" class="legend-label">Less</text>
 ${legendRects}
 <text x="${legendX + 40 + 5 * (BLOCK + GAP)}" y="${legendY + BLOCK - 1}" class="legend-label">More</text>
-<text x="${PAD + LABEL_W}" y="${legendY + BLOCK - 1}" class="total">\uD83D\uDCB0 Total: ${formatUSD(stats.totalCost)} across ${data.length} days (${yearLabel})</text>
+<text x="${PAD + LABEL_W}" y="${legendY + BLOCK - 1}" class="total">\uD83D\uDCB0 Total: ${formatUSD(stats.total)} across ${data.length} days (${stats.years})</text>
 ${showStats ? `
 <line x1="${PAD}" y1="${statsY - 6}" x2="${svgW - PAD}" y2="${statsY - 6}" stroke="${scheme === "dark" ? "#30363d" : "#d0d7de"}" stroke-width="1"/>
 <text x="${PAD}" y="${statsY + 12}" class="stat">Daily avg: <tspan class="stat-val">${formatUSD(stats.dailyAvg)}</tspan></text>
