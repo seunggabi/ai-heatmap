@@ -5,7 +5,7 @@ import { join } from "node:path";
 import os from "node:os";
 import { codexHook, findHook, install, status, uninstall, withHook } from "../bin/hook.mjs";
 import { commitTemplate, writeTemplate } from "../scripts/create-repo.mjs";
-import { ensurePages, ensureWorkflowScope } from "../scripts/github.mjs";
+import { NPX, ensurePages, ensureWorkflowScope } from "../scripts/github.mjs";
 
 let dir;
 beforeEach(() => {
@@ -174,6 +174,8 @@ describe("new repo", () => {
     const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf-8" }).trim();
     expect(git("log", "--format=%D|%ae|%s")).toBe("HEAD -> main|1+me@users.noreply.github.com|Initial commit: ai-heatmap [skip ci]");
     expect(git("ls-files")).toContain(".github/workflows/deploy.yml");
+    // The same version that set up the profile has to draw its images.
+    expect(readFileSync(join(repo, ".github/workflows/deploy.yml"), "utf-8")).toContain(`${NPX} generate-svg`);
     expect(git("ls-files")).toContain("src/lib/heatmap.mjs"); // api/ and vite.config.ts import it
     expect(readFileSync(join(repo, "README.md"), "utf-8")).toContain("https://me.github.io/heat/heatmap.svg");
   });
