@@ -21,7 +21,7 @@ export const codexHooksPath = () => join(codexDir(), "hooks.json");
 
 const isOurs = (hook) =>
   hook?.type === "command" &&
-  [hook.command, ...(hook.args ?? [])].some((part) => /[\\/]app[\\/]bin[\\/]session-end\.mjs["']?$/.test(part));
+  [hook.command, ...(hook.args ?? [])].some((part) => /[\\/]app[\\/]bin[\\/]session-end\.mjs["']*$/.test(part));
 
 export function findHook(settings) {
   const groups = settings?.hooks?.SessionEnd;
@@ -95,12 +95,17 @@ export function stableNode(path = process.env.PATH ?? "", execPath = process.exe
 
 /**
  * Codex takes one command line instead of `args`, and gives SessionEnd at most 3 seconds.
- * On Windows the line can reach cmd or PowerShell. Only a bare `node` first works in both.
+ * On Windows the line can reach cmd or PowerShell, and only an unquoted program works in both,
+ * so node, often in "Program Files", starts through PowerShell. A bare `node` is not safe: hooks
+ * run in the project folder, and cmd would run a node.exe from there first.
  * Codex asks for approval again when this text changes, so keep it stable.
  */
 export function codexHook(node, script, platform = process.platform) {
-  const quote = (text) => `'${text.replaceAll("'", `'\\''`)}'`;
-  const command = platform === "win32" ? `node "${script}"` : `${quote(node)} ${quote(script)}`;
+  const windows = platform === "win32";
+  const quote = (text) => `'${text.replaceAll("'", windows ? "''" : `'\\''`)}'`;
+  const line = `${quote(node)} ${quote(script)}`;
+  const powershell = `${process.env.SystemRoot || "C:\\Windows"}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`;
+  const command = windows ? `${powershell} -NoProfile -NonInteractive -Command "& ${line}"` : line;
   return { type: "command", command, timeout: 3 };
 }
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
 import { codexHook, findHook, install, uninstall } from "../bin/hook.mjs";
@@ -83,10 +83,26 @@ describe("hook install", () => {
 });
 
 describe("codexHook", () => {
-  it("starts with a bare node on Windows, for cmd and PowerShell", () => {
-    const { command } = codexHook("C:\\Program Files\\nodejs\\node.exe", "C:\\Users\\a b\\app\\bin\\session-end.mjs", "win32");
-    expect(command).toBe('node "C:\\Users\\a b\\app\\bin\\session-end.mjs"');
+  it("never looks up node by name on Windows", () => {
+    const { command } = codexHook("C:\\Program Files\\nodejs\\node.exe", "C:\\it's me\\app\\bin\\session-end.mjs", "win32");
+    expect(command).toMatch(/^[A-Z]:\\\S+\\powershell\.exe -NoProfile/i);
+    expect(command).toContain(`"& 'C:\\Program Files\\nodejs\\node.exe' 'C:\\it''s me\\app\\bin\\session-end.mjs'"`);
+    expect(findHook({ hooks: { SessionEnd: [{ hooks: [{ type: "command", command }] }] } })).toBeDefined();
   });
+
+  // Codex passes the line to one of these two, in the folder of the project.
+  it.runIf(process.platform === "win32").each(["cmd", "powershell"])("runs the right node through %s", (shell) => {
+    writeFileSync(join(dir, "node.cmd"), "@echo planted");
+    mkdirSync(join(dir, "it's app", "bin"), { recursive: true });
+    const script = join(dir, "it's app", "bin", "session-end.mjs");
+    writeFileSync(script, 'console.log("ours")');
+    const { command } = codexHook(process.execPath, script);
+    const options = { cwd: dir, encoding: "utf-8", input: "{}" };
+    const result = shell === "cmd"
+      ? spawnSync("cmd.exe", ["/C", `"${command}"`], { ...options, windowsVerbatimArguments: true })
+      : spawnSync("powershell.exe", ["-NoProfile", "-Command", command], options);
+    expect(result.stdout.trim()).toBe("ours");
+  }, 30_000);
 
   it.skipIf(process.platform === "win32")("survives spaces and quotes in a shell", () => {
     const { command } = codexHook("echo", "/it's a $HOME/app/bin/session-end.mjs", "linux");
