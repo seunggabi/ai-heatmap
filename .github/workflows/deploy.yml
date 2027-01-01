@@ -88,7 +88,7 @@ jobs:
             # the old image on top of it.
             git fetch origin "$GITHUB_REF_NAME" && git reset --hard FETCH_HEAD || break
           done
-          echo "::warning::heatmap.svg was not committed, the next upload does it"
+          echo "::warning::heatmap.svg was not committed, see the output of git above"
 
   deploy:
     needs: build

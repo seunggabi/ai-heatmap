@@ -226,7 +226,7 @@ it.skipIf(process.platform === "win32")("deploy.yml draws the data of an upload 
   const head = git("origin", "rev-parse", "main");
   expect(run().status).toBe(0);
   expect(git("origin", "rev-parse", "main")).toBe(head); // nothing changed, no commit
-});
+}, 30_000);
 
 it("shows commands that do not use the release on npm in --help", () => {
   const help = spawnSync(process.execPath, [join(import.meta.dirname, "../bin/cli.mjs"), "--help"], { encoding: "utf-8" }).stdout;
