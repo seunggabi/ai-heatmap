@@ -30,6 +30,8 @@ It does the rest for you:
 
 **More than one computer?** Run the same line on each. They add up in one heatmap.
 
+**Updating?** Run the same line again on each computer.
+
 > **What is public:** your daily cost, token counts and model names. Your prompts and code are never uploaded.
 
 ## GitHub profile
