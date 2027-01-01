@@ -175,9 +175,15 @@ describe("new repo", () => {
     expect(git("log", "--format=%D|%ae|%s")).toBe("HEAD -> main|1+me@users.noreply.github.com|Initial commit: ai-heatmap [skip ci]");
     expect(git("ls-files")).toContain(".github/workflows/deploy.yml");
     const workflow = readFileSync(join(repo, ".github/workflows/deploy.yml"), "utf-8");
-    expect(workflow).toMatch(/repository: seunggabi\/ai-heatmap\r?\n +ref: [\da-f]{40}\r?\n/); // never a branch
+    const refs = workflow.match(/repository: seunggabi\/ai-heatmap\r?\n +ref: .*/g).map((m) => m.split("ref: ")[1]);
+    expect(refs).toEqual([expect.stringMatching(/^[\da-f]{40}$/), refs[0]]); // the same commit twice, never a branch
+    // A dependency must not run in the job that can push.
+    const jobs = workflow.split(/^ {2}(?=[\w-]+:\r?$)/m).filter((job) => job.includes("contents: write"));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).not.toMatch(/run: npm|npx /);
     expect(git("ls-files")).toContain("src/lib/heatmap.mjs"); // api/ and vite.config.ts import it
     expect(readFileSync(join(repo, "README.md"), "utf-8")).toContain("https://me.github.io/heat/heatmap.svg");
+    expect(readFileSync(join(repo, "README.md"), "utf-8")).toContain("What is public");
     // The release on npm can be old, and up to 1.17 it puts the serial number in a public file name.
     for (const file of ["README.md", "package.json"]) {
       const text = readFileSync(join(repo, file), "utf-8");
@@ -185,6 +191,12 @@ describe("new repo", () => {
       expect(text).not.toMatch(/npx (--yes )?ai-heatmap/);
     }
   });
+});
+
+it("shows commands that do not use the release on npm in --help", () => {
+  const help = spawnSync(process.execPath, [join(import.meta.dirname, "../bin/cli.mjs"), "--help"], { encoding: "utf-8" }).stdout;
+  expect(help).toContain("github:seunggabi/ai-heatmap hook install");
+  expect(help).not.toMatch(/npx (--yes )?ai-heatmap/);
 });
 
 describe("ensurePages", () => {

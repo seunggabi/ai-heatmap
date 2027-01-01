@@ -84,6 +84,8 @@ export function writeTemplate(targetDir, repo) {
     "",
     `[![AI Heatmap](${pagesUrl}/heatmap.svg)](${pagesUrl}/)`,
     "",
+    "> **What is public:** the daily cost, in total and per model, token counts, model names and the name of each data file. Prompts and code are never uploaded.",
+    "",
     "## Usage",
     "",
     "```bash",
