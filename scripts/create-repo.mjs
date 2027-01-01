@@ -22,7 +22,7 @@ export function writeTemplate(targetDir, repo) {
       dev: "vite",
       build: "vite build",
       preview: "vite preview",
-      update: `npx ai-heatmap update --repo ${owner}/${repoName}`,
+      update: `${NPX} update --repo ${repo}`,
     },
     dependencies: {
       react: "^19.2.4",
@@ -87,7 +87,7 @@ export function writeTemplate(targetDir, repo) {
     "## Usage",
     "",
     "```bash",
-    `npx --yes clear-npx-cache && npx --yes ai-heatmap@latest update --repo ${repo}`,
+    `${NPX} update --repo ${repo}`,
     "```",
     "",
     "### Add another computer",
@@ -103,7 +103,7 @@ export function writeTemplate(targetDir, repo) {
     `Once deployed, it is served from https://${repoName}.vercel.app/api/heatmap?theme=blue&colorScheme=dark`,
     "",
     "```bash",
-    "npx --yes clear-npx-cache && npx --yes ai-heatmap@latest deploy",
+    `${NPX} deploy`,
     "```",
     "",
   ];
