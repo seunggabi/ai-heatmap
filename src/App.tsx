@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { ActivityCalendar } from "react-activity-calendar";
 import { Tooltip as ReactTooltip } from "react-tooltip";
 import "react-tooltip/dist/react-tooltip.css";
-import { DAY_NAMES, THEMES, dayName, formatUSD, inRange, summarize, type Activity } from "./lib/heatmap.mjs";
+import { DAY_NAMES, THEMES, dayName, formatUSD, inRange, pagePeriod, summarize, type Activity } from "./lib/heatmap.mjs";
 
 interface StatsConfig {
   dailyAvg: boolean;
@@ -228,13 +228,7 @@ export default function App() {
 
   if (!data || !config) return page(<p>Loading...</p>);
 
-  // A query value wins over the config. Empty text counts as not set, 0 does not.
-  const pick = <K extends "start" | "end" | "days">(key: K) =>
-    [params.get(key), config[key]].find((v) => v != null && v !== "");
-  const start = pick("start") as string | undefined;
-  const end = pick("end") as string | undefined;
-  const days = pick("days") ?? (start == null && end == null ? 364 : null);
-
+  const { start, end, days } = pagePeriod(params, config);
   const filtered = inRange(data, start, end, days);
   const isEmpty = filtered.length === 0;
   const stats = summarize(filtered);
