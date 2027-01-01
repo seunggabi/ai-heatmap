@@ -29,9 +29,9 @@ It does the rest for you:
 
 **More than one computer?** Run the same line on each. They add up in one heatmap.
 
-**Updating?** Run the same line again on each computer. This updates the uploader, not the page in your heatmap repo.
+**Updating?** Run the same line again on each computer. This updates the uploader, not the page in your heatmap repo. To update how the page is deployed, replace `.github/workflows/deploy.yml` there with [the current one](.github/workflows/deploy.yml).
 
-> **What is public:** your daily cost, in total and per model, token counts and model names. Your prompts and code are never uploaded.
+> **What is public:** your daily cost, in total and per model, token counts and model names, in one file per computer. The file is named after an anonymous id, or after your `--name`. Versions up to 1.17 used the [serial number or name of the computer](#questions), and that file keeps its name. Your prompts and code are never uploaded.
 
 ## GitHub profile
 

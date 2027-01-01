@@ -69,10 +69,7 @@ jobs:
           path: .ai-heatmap
           persist-credentials: false
 
-      - name: Generate the SVG images from data.json
-        run: node .ai-heatmap/bin/cli.mjs generate-svg
-
-      - name: Commit heatmap.svg if changed
+      - name: Draw heatmap.svg and commit it if it changed
         env:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ github.token }}@github.com/.insteadOf
@@ -80,17 +77,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if [ -f public/heatmap.svg ]; then
-            git add public/heatmap.svg
-            git diff --staged --quiet || git commit -m "chore: update heatmap.svg [skip ci]"
-          fi
-          # Another computer can upload while this runs. Put the commit on top of it. If that
-          # does not work, leave it: that upload starts its own run.
           for attempt in 1 2 3; do
+            node .ai-heatmap/bin/cli.mjs generate-svg
+            [ -f public/heatmap.svg ] || exit 0
+            git add public/heatmap.svg
+            git diff --staged --quiet && exit 0
+            git commit -m "chore: update heatmap.svg [skip ci]"
             git push && exit 0
-            git pull --rebase || { git rebase --abort || true; break; }
+            # Another computer uploaded while this ran. Draw its data too, instead of putting
+            # the old image on top of it.
+            git fetch origin "$GITHUB_REF_NAME" && git reset --hard FETCH_HEAD || break
           done
-          echo "::warning::heatmap.svg was not committed, the next upload does it"
+          echo "::warning::heatmap.svg was not committed, see the output of git above"
 
   deploy:
     needs: build

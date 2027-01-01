@@ -180,7 +180,8 @@ describe("new repo", () => {
     // A dependency must not run in the job that can push.
     const jobs = workflow.split(/^ {2}(?=[\w-]+:\r?$)/m).filter((job) => job.includes("contents: write"));
     expect(jobs).toHaveLength(1);
-    expect(jobs[0]).not.toMatch(/run: npm|npx /);
+    expect(jobs[0]).not.toMatch(/\bnp[mx]\b/);
+    expect(workflow).not.toContain("write-all");
     expect(git("ls-files")).toContain("src/lib/heatmap.mjs"); // api/ and vite.config.ts import it
     expect(readFileSync(join(repo, "README.md"), "utf-8")).toContain("https://me.github.io/heat/heatmap.svg");
     expect(readFileSync(join(repo, "README.md"), "utf-8")).toContain("What is public");
@@ -192,6 +193,40 @@ describe("new repo", () => {
     }
   });
 });
+
+it.skipIf(process.platform === "win32")("deploy.yml draws the data of an upload that came in while it ran", () => {
+  vi.stubEnv("GIT_CONFIG_GLOBAL", join(dir, "none"));
+  vi.stubEnv("GITHUB_REF_NAME", "main");
+  const git = (cwd, ...args) => execFileSync("git", args, { cwd: join(dir, cwd), encoding: "utf-8", stdio: "pipe" }).trim();
+  const upload = (cwd, data) => {
+    writeFileSync(join(dir, cwd, "public", "data.json"), data);
+    git(cwd, "add", "public");
+    git(cwd, "-c", "user.name=me", "-c", "user.email=me@example.com", "commit", "-qm", "upload");
+    git(cwd, "push", "-q", "origin", "HEAD:main");
+  };
+  git(".", "init", "-q", "--bare", "origin");
+  git("origin", "symbolic-ref", "HEAD", "refs/heads/main");
+  git(".", "clone", "-q", "origin", "first");
+  mkdirSync(join(dir, "first", "public"));
+  upload("first", "one");
+  git(".", "clone", "-q", "origin", "runner");
+  mkdirSync(join(dir, "runner", ".ai-heatmap", "bin"), { recursive: true });
+  writeFileSync(
+    join(dir, "runner", ".ai-heatmap", "bin", "cli.mjs"),
+    'import { copyFileSync } from "node:fs"; copyFileSync("public/data.json", "public/heatmap.svg");',
+  );
+  upload("first", "two");
+
+  const workflow = readFileSync(join(import.meta.dirname, "../.github/workflows/deploy.yml"), "utf-8");
+  const script = workflow.match(/run: \|\n((?: {10}.*\n|\n)+)/)[1].replace(/^ {10}/gm, "");
+  const run = () => spawnSync("bash", ["-e", "-c", script], { cwd: join(dir, "runner"), encoding: "utf-8" });
+  expect(run().status).toBe(0);
+  expect(git("origin", "show", "main:public/data.json")).toBe("two");
+  expect(git("origin", "show", "main:public/heatmap.svg")).toBe("two");
+  const head = git("origin", "rev-parse", "main");
+  expect(run().status).toBe(0);
+  expect(git("origin", "rev-parse", "main")).toBe(head); // nothing changed, no commit
+}, 30_000);
 
 it("shows commands that do not use the release on npm in --help", () => {
   const help = spawnSync(process.execPath, [join(import.meta.dirname, "../bin/cli.mjs"), "--help"], { encoding: "utf-8" }).stdout;
