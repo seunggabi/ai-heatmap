@@ -70,14 +70,14 @@ Set them in `public/heatmap.config.json` of your heatmap repo. They apply to you
 |---|---|---|
 | `colorScheme` | `light`, `dark` in a new repo | `light` or `dark` |
 | `theme` | same as `colorScheme` | `light`, `dark`, `blue`, `orange`, `pink` |
-| `days` | all | Only the last N days. `365` is the last year |
+| `days` | image: all, page: `364` | Only the last N days. On the page the default applies only when `start`, `end` and `days` are all unset; `0` shows everything |
 | `start`, `end` | all | Only these dates, as `YYYY-MM-DD` |
 | `stats` | `true` | Averages, peak and active days |
 | `weekday` | `true` | Average per weekday |
 | `blockSize`, `blockMargin`, `blockRadius` | `16`, `4`, `3` | Size, gap and roundness of the squares |
 | `bg`, `textColor` | automatic | Any CSS color |
 
-To try them out, add them to the address of your page: `?theme=blue&days=90`. The list at the bottom of the page has a few more.
+To try them out, add them to the address of your page: `?theme=blue&days=90`. With any option in the address, the bottom of the page lists a few more.
 
 To show the image somewhere else:
 
