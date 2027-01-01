@@ -24,15 +24,15 @@ It does the rest for you:
 2. Creates the public repo `{user}-ai-heatmap`
 3. Turns on your page, `https://{user}.github.io/{user}-ai-heatmap/`
 4. Uploads your usage, now and after every session
-5. Asks whether to show the heatmap on your GitHub profile
+5. On your first computer, asks whether to show the heatmap on your GitHub profile
 
-**Using Codex?** Open it once, type `/hooks` and trust the new hook.
+**Using Codex?** Open it once, type `/hooks` and trust the new hook. If you install Codex later, run the line above again.
 
 **More than one computer?** Run the same line on each. They add up in one heatmap.
 
-**Updating?** Run the same line again on each computer.
+**Updating?** Run the same line again on each computer. This updates the uploader, not the page in your heatmap repo.
 
-> **What is public:** your daily cost, token counts and model names. Your prompts and code are never uploaded.
+> **What is public:** your daily cost, in total and per model, token counts and model names. Your prompts and code are never uploaded.
 
 ## GitHub profile
 
@@ -50,7 +50,7 @@ You can move the block between the two `ai-heatmap` comments anywhere in the REA
 
 | Options | Result |
 |---|---|
-| default colors | ![Light](https://raw.githubusercontent.com/seunggabi/ai-heatmap/main/docs/examples/light.svg) |
+| `colorScheme=light` | ![Light](https://raw.githubusercontent.com/seunggabi/ai-heatmap/main/docs/examples/light.svg) |
 | `colorScheme=dark` | ![Dark](https://raw.githubusercontent.com/seunggabi/ai-heatmap/main/docs/examples/dark.svg) |
 | `theme=blue` | ![Blue](https://raw.githubusercontent.com/seunggabi/ai-heatmap/main/docs/examples/blue.svg) |
 | `theme=orange` | ![Orange](https://raw.githubusercontent.com/seunggabi/ai-heatmap/main/docs/examples/orange.svg) |
@@ -58,7 +58,7 @@ You can move the block between the two `ai-heatmap` comments anywhere in the REA
 | `theme=blue` `blockRadius=8` | ![Round](https://raw.githubusercontent.com/seunggabi/ai-heatmap/main/docs/examples/round.svg) |
 | `days=90` | ![Last 90 days](https://raw.githubusercontent.com/seunggabi/ai-heatmap/main/docs/examples/90-days.svg) |
 
-These use `stats=false` and `weekday=false`. With `stats` on, the averages appear below:
+These use `stats=false` and `weekday=false`. With `stats` on, the averages appear below, here in dark:
 
 ![With statistics](https://raw.githubusercontent.com/seunggabi/ai-heatmap/main/docs/examples/stats.svg)
 
@@ -66,7 +66,7 @@ With `weekday` on as well, you get the image at the top of this page.
 
 ## Options
 
-Set them in `public/heatmap.config.json` of your heatmap repo. They apply to your page and to `heatmap.svg` from the next upload on.
+Set them in `public/heatmap.config.json` of your heatmap repo. They apply to your page and to `heatmap.svg` from the next upload on. The image on your GitHub profile only follows `theme`.
 
 | Option | Default | Description |
 |---|---|---|
@@ -99,6 +99,8 @@ GitHub Pages serves one fixed image. With a free [Vercel](https://vercel.com) ac
 1. Import your heatmap repo on Vercel and deploy it
 2. Turn off **Project Settings > Deployment Protection > Vercel Authentication**
 
+These images ignore `heatmap.config.json`, so put every option in the address.
+
 </details>
 
 ## Commands
@@ -107,12 +109,12 @@ Put these after `npx --yes --allow-git=root github:seunggabi/ai-heatmap`:
 
 | Command | What it does |
 |---|---|
-| `hook install` | Set up this computer. Run it again to get the newest version |
+| `hook install` | Set up or update this computer |
 | `hook status` | Show the last upload and the last error |
 | `hook uninstall` | Stop uploading from this computer |
 | `profile` | Show the heatmap on your GitHub profile |
 | `update` | Upload once, now |
-| `delete` | Delete your heatmap repo |
+| `delete` | Delete your heatmap repo, without asking again. Run `hook uninstall` on each computer and `gh auth refresh -s delete_repo` first |
 
 ## Questions
 
@@ -129,6 +131,8 @@ With several GitHub accounts, the active one is used. Change it with `gh auth sw
 <summary><b>Which usage is counted?</b></summary>
 
 What Claude Code, Codex and [other coding agents](https://ccusage.com) log on your computer. Claude on the web and in the chat apps leaves no logs, so it is not counted.
+
+The first upload can only include the logs that are still on your computer.
 
 </details>
 
@@ -149,7 +153,7 @@ npm 12 blocks packages from GitHub. This allows only the one named in the comman
 <details>
 <summary><b>Can I use another repo name?</b></summary>
 
-Yes, add `--repo my-heatmap` on every computer.
+Yes, add `--repo my-heatmap` to `hook install` on every computer, and to `update` and `delete`.
 
 </details>
 
