@@ -1,6 +1,5 @@
 # AI Heatmap
 
-[![npm version](https://img.shields.io/npm/v/ai-heatmap?color=cb3837&logo=npm)](https://www.npmjs.com/package/ai-heatmap)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/seunggabi/ai-heatmap?style=social)](https://github.com/seunggabi/ai-heatmap/stargazers)
 
@@ -146,7 +145,7 @@ Type `npx.cmd` instead of `npx`.
 <details>
 <summary><b>What does <code>--allow-git=root</code> do?</b></summary>
 
-npm 12 blocks packages from GitHub. This allows only the one named in the command.
+npm 12 blocks packages from GitHub and stops with the error `EALLOWGIT`. This allows only the one named in the command.
 
 </details>
 

@@ -19,12 +19,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # to commit heatmap.svg
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false # only the commit step gets the token
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -34,6 +32,36 @@ jobs:
 
       # A fixed commit, so that a later change there cannot run in every heatmap repo.
       # Not with npx: the npm of Node.js 20 cannot run a GitHub package at a commit.
+      - uses: actions/checkout@v4
+        with:
+          repository: seunggabi/ai-heatmap
+          ref: d2e7bb3954d2b93d3c94464d8a659778bf413dee
+          path: .ai-heatmap
+          persist-credentials: false
+
+      - name: Generate the SVG images from data.json
+        run: node .ai-heatmap/bin/cli.mjs generate-svg
+
+      - run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  # Apart from the build, so that no dependency runs with the right to push.
+  commit-svg:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false # only the commit step gets the token
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
       - uses: actions/checkout@v4
         with:
           repository: seunggabi/ai-heatmap
@@ -56,19 +84,13 @@ jobs:
             git add public/heatmap.svg
             git diff --staged --quiet || git commit -m "chore: update heatmap.svg [skip ci]"
           fi
-          # Another computer can upload while this runs. Put the commit on top of it, and
-          # deploy the page even if that does not work: that upload starts its own run.
+          # Another computer can upload while this runs. Put the commit on top of it. If that
+          # does not work, leave it: that upload starts its own run.
           for attempt in 1 2 3; do
             git push && exit 0
             git pull --rebase || { git rebase --abort || true; break; }
           done
           echo "::warning::heatmap.svg was not committed, the next upload does it"
-
-      - run: npm run build
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
 
   deploy:
     needs: build
