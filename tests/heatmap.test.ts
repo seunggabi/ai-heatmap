@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatUSD, renderHeatmap, summarize, type Activity } from "../src/lib/heatmap.mjs";
+import { formatUSD, inRange, pagePeriod, renderHeatmap, summarize, type Activity } from "../src/lib/heatmap.mjs";
 
 function makeActivity(
   date: string,
@@ -197,6 +197,52 @@ describe("options", () => {
     const svg = renderHeatmap(data, { bg: attack, textColor: `</style>${attack}`, colorScheme: attack, theme: attack, blockSize: attack });
     expect(svg).not.toContain("<script");
     expect(svg.match(/<\/style>/g)).toHaveLength(1);
+  });
+});
+
+describe("period of the page", () => {
+  // 400 days that end on 2026-12-31
+  const days = Array.from({ length: 400 }, (_, i) =>
+    makeActivity(new Date(Date.UTC(2026, 11, 31 - 399 + i)).toISOString().slice(0, 10), 1),
+  );
+  const shown = (query: string, config: Parameters<typeof pagePeriod>[1] = {}) => {
+    const { start, end, days: last } = pagePeriod(new URLSearchParams(query), config);
+    return inRange(days, start, end, last);
+  };
+
+  it("is the last 52 weeks when start, end and days are not set", () => {
+    const unset = [shown(""), shown("utm_source=test"), shown("start=&end=&days=", { start: "", end: null, days: "" })];
+    for (const list of unset) {
+      expect(list).toHaveLength(364);
+      expect(list.at(-1)?.date).toBe("2026-12-31");
+    }
+  });
+
+  it("is everything with days=0, from the URL and from the config", () => {
+    expect(shown("days=0")).toHaveLength(400);
+    expect(shown("", { days: 0 })).toHaveLength(400);
+    expect(shown("", { days: "0" })).toHaveLength(400);
+  });
+
+  it("does not add the 52 weeks to a start or an end", () => {
+    const [first, last] = [days[0].date, days[399].date];
+    expect(shown(`start=${first}`)).toHaveLength(400);
+    expect(shown(`end=${last}`)).toHaveLength(400);
+    expect(shown("", { start: first })).toHaveLength(400);
+    expect(shown("", { end: last })).toHaveLength(400);
+  });
+
+  it("takes each value from the URL first, then from the config", () => {
+    expect(shown("days=0", { days: 90 })).toHaveLength(400);
+    expect(shown("days=30", { days: 90 })).toHaveLength(30);
+    expect(shown("days=", { days: 90 })).toHaveLength(90);
+    expect(shown("days=7", { end: "2026-12-30" }).at(-1)?.date).toBe("2026-12-30");
+  });
+
+  it("shows short data as it is, and nothing outside of it", () => {
+    const { days: last } = pagePeriod(new URLSearchParams(), {});
+    expect(inRange(days.slice(0, 10), undefined, undefined, last)).toHaveLength(10);
+    expect(shown("start=2027-01-01")).toEqual([]);
   });
 });
 

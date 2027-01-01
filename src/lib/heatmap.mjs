@@ -25,6 +25,17 @@ export const formatUSD = (n) =>
 export const inRange = (days, start, end, last) =>
   days.filter((d) => (!start || d.date >= start) && (!end || d.date <= end)).slice(last > 0 ? -last : 0);
 
+/**
+ * The period of the web page. A URL value wins over the config. Empty text counts as not set,
+ * 0 does not. Without any of the three, the page shows the last 52 weeks.
+ */
+export function pagePeriod(query, config) {
+  const [start, end, days] = ["start", "end", "days"].map((key) =>
+    [query.get(key), config[key]].find((v) => v != null && v !== ""),
+  );
+  return { start, end, days: days ?? (start == null && end == null ? 364 : undefined) };
+}
+
 function groupByWeeks(days) {
   const weeks = [];
   for (const d of days) {
