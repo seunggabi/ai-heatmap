@@ -178,6 +178,12 @@ describe("new repo", () => {
     expect(workflow).toMatch(/repository: seunggabi\/ai-heatmap\r?\n +ref: [\da-f]{40}\r?\n/); // never a branch
     expect(git("ls-files")).toContain("src/lib/heatmap.mjs"); // api/ and vite.config.ts import it
     expect(readFileSync(join(repo, "README.md"), "utf-8")).toContain("https://me.github.io/heat/heatmap.svg");
+    // The release on npm can be old, and up to 1.17 it puts the serial number in a public file name.
+    for (const file of ["README.md", "package.json"]) {
+      const text = readFileSync(join(repo, file), "utf-8");
+      expect(text).toContain("github:seunggabi/ai-heatmap update --repo me/heat");
+      expect(text).not.toMatch(/npx (--yes )?ai-heatmap/);
+    }
   });
 });
 

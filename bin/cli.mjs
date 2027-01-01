@@ -38,14 +38,14 @@ Options:
   --until YYYYMMDD        End date (update only)
 
 Examples:
-  npx ai-heatmap init
-  npx ai-heatmap init --repo my-heatmap
-  npx ai-heatmap update
-  npx ai-heatmap update --name=mac
-  npx ai-heatmap update --repo owner/repo-name
-  npx ai-heatmap hook install
-  npx ai-heatmap delete
-  npx ai-heatmap deploy
+  ${NPX} init
+  ${NPX} init --repo my-heatmap
+  ${NPX} update
+  ${NPX} update --name=mac
+  ${NPX} update --repo owner/repo-name
+  ${NPX} hook install
+  ${NPX} delete
+  ${NPX} deploy
 `;
 
 function getArg(flag) {
